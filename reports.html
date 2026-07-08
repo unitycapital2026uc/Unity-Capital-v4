@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Reports - Unity Capital</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#1B2E5C">
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+  :root {
+    --navy: #1B2E5C; --gold: #C9A961; --green: #2E8B57;
+    --dark-bg: #0F1729; --card-bg: #1A2544; --border: #2C3E6B;
+    --text: #F8FAFC; --text-muted: #94A3B8;
+    --danger: #EF4444; --warning: #F59E0B; --info: #3B82F6;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: 'Inter', sans-serif; background: var(--dark-bg); color: var(--text); min-height: 100vh; }
+  .app-header { background: var(--card-bg); border-bottom: 1px solid var(--border); padding: 12px 16px; display: flex; align-items: center; gap: 12px; position: sticky; top: 0; z-index: 100; }
+  .back-btn { width: 36px; height: 36px; border-radius: 10px; border: 1px solid var(--border); background: var(--dark-bg); color: var(--gold); font-size: 18px; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+  .app-header h1 { font-size: 18px; color: var(--gold); flex: 1; }
+  .content { padding: 16px; padding-bottom: 90px; }
+  .report-card { background: var(--card-bg); border: 1px solid var(--border); border-radius: 16px; padding: 20px; margin-bottom: 12px; cursor: pointer; transition: all 0.2s; display: flex; align-items: center; gap: 16px; }
+  .report-card:hover { border-color: var(--gold); transform: translateY(-2px); }
+  .report-icon { font-size: 32px; }
+  .report-info { flex: 1; }
+  .report-title { font-size: 16px; font-weight: 600; }
+  .report-desc { font-size: 12px; color: var(--text-muted); margin-top: 4px; }
+  .bottom-nav { position: fixed; bottom: 0; left: 0; right: 0; background: var(--card-bg); border-top: 1px solid var(--border); display: flex; justify-content: space-around; padding: 8px 0 20px; z-index: 100; }
+  .nav-item { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 4px 12px; color: var(--text-muted); font-size: 10px; cursor: pointer; transition: all 0.2s; border: none; background: none; font-family: inherit; }
+  .nav-item .nav-icon { font-size: 20px; }
+  .nav-item.active { color: var(--gold); }
+  .coming-soon { text-align: center; padding: 60px 20px; color: var(--text-muted); }
+  .coming-soon .icon { font-size: 64px; margin-bottom: 16px; }
+  .coming-soon h2 { color: var(--gold); margin-bottom: 8px; }
+</style>
+</head>
+<body>
+<div class="app-header">
+  <button class="back-btn" onclick="goBack()">←</button>
+  <img src="icon-192.png" style="width:28px;height:28px;border-radius:8px;border:1px solid var(--gold);object-fit:cover;margin-right:8px;"><h1>Reports</h1>
+</div>
+<div class="content">
+  <div class="report-card" onclick="showComingSoon('Financial Statement')">
+    <div class="report-icon">📊</div>
+    <div class="report-info">
+      <div class="report-title">Financial Statement</div>
+      <div class="report-desc">Complete financial overview</div>
+    </div>
+  </div>
+  <div class="report-card" onclick="showComingSoon('Member Statement')">
+    <div class="report-icon">👤</div>
+    <div class="report-info">
+      <div class="report-title">Member Statement</div>
+      <div class="report-desc">Individual member reports</div>
+    </div>
+  </div>
+  <div class="report-card" onclick="showComingSoon('Cash Book Report')">
+    <div class="report-icon">💰</div>
+    <div class="report-info">
+      <div class="report-title">Cash Book Report</div>
+      <div class="report-desc">All cash transactions</div>
+    </div>
+  </div>
+  <div class="report-card" onclick="showComingSoon('Investment Report')">
+    <div class="report-icon">📈</div>
+    <div class="report-info">
+      <div class="report-title">Investment Report</div>
+      <div class="report-desc">Profit/loss analysis</div>
+    </div>
+  </div>
+  <div class="report-card" onclick="showComingSoon('Installment Report')">
+    <div class="report-icon">🛒</div>
+    <div class="report-info">
+      <div class="report-title">Installment Report</div>
+      <div class="report-desc">Sales & collection status</div>
+    </div>
+  </div>
+  <div class="report-card" onclick="showComingSoon('Annual Report')">
+    <div class="report-icon">📅</div>
+    <div class="report-info">
+      <div class="report-title">Annual Report</div>
+      <div class="report-desc">Year-end summary</div>
+    </div>
+  </div>
+</div>
+<div class="bottom-nav">
+  <button class="nav-item" onclick="goTo('index.html')"><span class="nav-icon">🏠</span><span>Home</span></button>
+  <button class="nav-item" onclick="goTo('members.html')"><span class="nav-icon">👥</span><span>Members</span></button>
+  <button class="nav-item active" onclick="goTo('reports.html')"><span class="nav-icon">📊</span><span>Reports</span></button>
+  <button class="nav-item" onclick="goTo('settings.html')"><span class="nav-icon">⚙️</span><span>Settings</span></button>
+</div>
+<div class="coming-soon" id="comingSoon" style="display:none;position:fixed;inset:0;background:var(--dark-bg);z-index:300;align-items:center;justify-content:center;flex-direction:column;">
+  <div class="icon">🚧</div>
+  <h2 id="csTitle">Coming Soon</h2>
+  <p>This feature is under development</p>
+  <button onclick="hideComingSoon()" style="margin-top:24px;padding:12px 24px;background:var(--navy);border:1px solid var(--gold);border-radius:12px;color:var(--gold);cursor:pointer;font-family:inherit;font-weight:600;">Go Back</button>
+</div>
+<script>
+function goBack() { window.location.href = 'index.html'; }
+function goTo(url) { window.location.href = url; }
+function showComingSoon(title) { document.getElementById('csTitle').textContent = title + ' - Coming Soon'; document.getElementById('comingSoon').style.display = 'flex'; }
+function hideComingSoon() { document.getElementById('comingSoon').style.display = 'none'; }
+</script>
+</body>
+</html>

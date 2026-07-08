@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Deposits - Unity Capital</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#1B2E5C">
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+  :root {
+    --navy: #1B2E5C; --gold: #C9A961; --green: #2E8B57;
+    --dark-bg: #0F1729; --card-bg: #1A2544; --border: #2C3E6B;
+    --text: #F8FAFC; --text-muted: #94A3B8;
+    --danger: #EF4444; --warning: #F59E0B; --info: #3B82F6;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body { font-family: 'Inter', sans-serif; background: var(--dark-bg); color: var(--text); min-height: 100vh; }
+
+  .app-header {
+    background: var(--card-bg); border-bottom: 1px solid var(--border);
+    padding: 12px 16px; display: flex; align-items: center; gap: 12px;
+    position: sticky; top: 0; z-index: 100;
+  }
+  .back-btn { width: 36px; height: 36px; border-radius: 10px; border: 1px solid var(--border); background: var(--dark-bg); color: var(--gold); font-size: 18px; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+  .app-header h1 { font-size: 18px; color: var(--gold); flex: 1; }
+  .add-btn {
+    width: 36px; height: 36px; border-radius: 10px;
+    background: linear-gradient(135deg, var(--navy), #2a4a8a);
+    border: 1px solid var(--gold); color: var(--gold);
+    font-size: 20px; display: flex; align-items: center; justify-content: center;
+    cursor: pointer;
+  }
+
+  .content { padding: 16px; padding-bottom: 90px; }
+
+  .tabs {
+    display: flex; gap: 8px; margin-bottom: 16px;
+  }
+  .tab {
+    flex: 1; padding: 10px;
+    background: var(--card-bg); border: 1px solid var(--border);
+    border-radius: 12px; color: var(--text-muted);
+    font-size: 13px; font-weight: 600; text-align: center;
+    cursor: pointer; transition: all 0.2s; font-family: inherit;
+  }
+  .tab.active { background: var(--navy); border-color: var(--gold); color: var(--gold); }
+
+  .month-selector {
+    background: var(--card-bg); border: 1px solid var(--border);
+    border-radius: 12px; padding: 12px 16px;
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 16px;
+  }
+  .month-selector button {
+    width: 32px; height: 32px; border-radius: 8px;
+    border: 1px solid var(--border); background: var(--dark-bg);
+    color: var(--gold); cursor: pointer; font-size: 16px;
+  }
+  .month-selector .month-label { font-size: 15px; font-weight: 600; color: var(--gold); }
+
+  .deposit-card {
+    background: var(--card-bg); border: 1px solid var(--border);
+    border-radius: 16px; padding: 16px;
+    margin-bottom: 12px;
+  }
+  .deposit-card .deposit-header {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 10px;
+  }
+  .deposit-card .member-name { font-size: 15px; font-weight: 600; }
+  .deposit-card .member-code { font-size: 11px; color: var(--text-muted); }
+  .deposit-card .deposit-amount { font-size: 18px; font-weight: 700; color: var(--green); }
+  .deposit-card .deposit-details {
+    display: flex; gap: 16px; font-size: 12px; color: var(--text-muted);
+    border-top: 1px solid var(--border); padding-top: 10px; margin-top: 10px;
+  }
+  .deposit-card .deposit-status {
+    padding: 3px 10px; border-radius: 20px; font-size: 10px; font-weight: 700;
+  }
+  .status-paid { background: rgba(46,139,87,0.15); color: var(--green); }
+  .status-pending { background: rgba(245,158,11,0.15); color: var(--warning); }
+  .status-late { background: rgba(239,68,68,0.15); color: var(--danger); }
+
+  .summary-bar {
+    background: var(--card-bg); border: 1px solid var(--border);
+    border-radius: 12px; padding: 16px;
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px;
+    margin-bottom: 16px;
+  }
+  .summary-item { text-align: center; }
+  .summary-item .sum-label { font-size: 10px; color: var(--text-muted); text-transform: uppercase; }
+  .summary-item .sum-value { font-size: 18px; font-weight: 700; margin-top: 4px; }
+  .sum-value.green { color: var(--green); }
+  .sum-value.gold { color: var(--gold); }
+  .sum-value.red { color: var(--danger); }
+
+  .bottom-nav {
+    position: fixed; bottom: 0; left: 0; right: 0;
+    background: var(--card-bg); border-top: 1px solid var(--border);
+    display: flex; justify-content: space-around; padding: 8px 0 20px; z-index: 100;
+  }
+  .nav-item { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 4px 12px; color: var(--text-muted); font-size: 10px; cursor: pointer; transition: all 0.2s; border: none; background: none; font-family: inherit; }
+  .nav-item .nav-icon { font-size: 20px; }
+  .nav-item.active { color: var(--gold); }
+
+  .loading-overlay { position: fixed; inset: 0; background: rgba(15,23,41,0.9); display: none; align-items: center; justify-content: center; z-index: 9998; flex-direction: column; gap: 16px; }
+  .loading-overlay.active { display: flex; }
+  .spinner { width: 40px; height: 40px; border: 3px solid var(--border); border-top-color: var(--gold); border-radius: 50%; animation: spin 0.8s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .toast { position: fixed; top: 20px; left: 50%; transform: translateX(-50%) translateY(-100px); background: var(--card-bg); border: 1px solid var(--gold); border-radius: 12px; padding: 12px 24px; font-size: 14px; z-index: 10000; transition: transform 0.3s ease; box-shadow: 0 10px 40px rgba(0,0,0,0.3); }
+  .toast.show { transform: translateX(-50%) translateY(0); }
+  .toast.error { border-color: var(--danger); color: var(--danger); }
+  .toast.success { border-color: var(--green); color: var(--green); }
+
+  .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.7); display: none; align-items: center; justify-content: center; z-index: 200; padding: 20px; }
+  .modal-overlay.active { display: flex; }
+  .modal { background: var(--card-bg); border: 1px solid var(--border); border-radius: 20px; width: 100%; max-width: 400px; max-height: 90vh; overflow-y: auto; }
+  .modal-header { padding: 20px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; }
+  .modal-header h3 { color: var(--gold); font-size: 18px; }
+  .modal-close { width: 32px; height: 32px; border-radius: 8px; border: 1px solid var(--border); background: var(--dark-bg); color: var(--text-muted); cursor: pointer; font-size: 18px; }
+  .modal-body { padding: 20px; }
+  .form-group { margin-bottom: 16px; }
+  .form-group label { display: block; font-size: 12px; color: var(--text-muted); margin-bottom: 6px; text-transform: uppercase; letter-spacing: 1px; }
+  .form-group input, .form-group select {
+    width: 100%; padding: 12px 16px;
+    background: var(--dark-bg); border: 1px solid var(--border);
+    border-radius: 12px; color: var(--text); font-size: 14px; font-family: inherit;
+    outline: none; transition: all 0.2s;
+  }
+  .form-group input:focus, .form-group select:focus { border-color: var(--gold); }
+  .form-group input::placeholder { color: var(--text-muted); }
+  .btn-submit {
+    width: 100%; padding: 14px;
+    background: linear-gradient(135deg, var(--navy), #2a4a8a);
+    border: 1px solid var(--gold); border-radius: 12px;
+    color: var(--gold); font-size: 15px; font-weight: 600;
+    font-family: inherit; cursor: pointer; transition: all 0.2s;
+  }
+  .btn-submit:hover { transform: translateY(-2px); box-shadow: 0 8px 25px rgba(201,169,97,0.2); }
+  .penalty-box {
+    background: rgba(245,158,11,0.1); border: 1px solid var(--warning);
+    border-radius: 10px; padding: 12px; margin-top: 10px;
+    font-size: 13px;
+  }
+  .penalty-box .penalty-label { color: var(--warning); font-weight: 600; }
+  .penalty-box .penalty-amount { color: var(--gold); font-size: 18px; font-weight: 700; margin-top: 4px; }
+</style>
+</head>
+<body>
+
+<div class="app-header">
+  <button class="back-btn" onclick="goBack()">←</button>
+  <img src="icon-192.png" style="width:28px;height:28px;border-radius:8px;border:1px solid var(--gold);object-fit:cover;margin-right:8px;"><h1>Deposits</h1>
+  <button class="add-btn" id="addDepositBtn" onclick="openDepositModal()">+</button>
+</div>
+
+<div class="content">
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('monthly')">Monthly</button>
+    <button class="tab" onclick="switchTab('onetime')">One-Time</button>
+  </div>
+
+  <div class="month-selector">
+    <button onclick="changeMonth(-1)">‹</button>
+    <div class="month-label" id="currentMonthLabel">June 2026</div>
+    <button onclick="changeMonth(1)">›</button>
+  </div>
+
+  <div class="summary-bar">
+    <div class="summary-item">
+      <div class="sum-label">Expected</div>
+      <div class="sum-value gold" id="sumExpected">৳0</div>
+    </div>
+    <div class="summary-item">
+      <div class="sum-label">Collected</div>
+      <div class="sum-value green" id="sumCollected">৳0</div>
+    </div>
+    <div class="summary-item">
+      <div class="sum-label">Pending</div>
+      <div class="sum-value red" id="sumPending">৳0</div>
+    </div>
+  </div>
+
+  <div id="depositsList"></div>
+</div>
+
+<!-- Bottom Nav -->
+<div class="bottom-nav">
+  <button class="nav-item" onclick="goTo('index.html')">
+    <span class="nav-icon">🏠</span><span>Home</span>
+  </button>
+  <button class="nav-item" onclick="goTo('members.html')">
+    <span class="nav-icon">👥</span><span>Members</span>
+  </button>
+  <button class="nav-item" onclick="goTo('reports.html')">
+    <span class="nav-icon">📊</span><span>Reports</span>
+  </button>
+  <button class="nav-item" onclick="goTo('settings.html')">
+    <span class="nav-icon">⚙️</span><span>Settings</span>
+  </button>
+</div>
+
+<!-- Add Deposit Modal -->
+<div class="modal-overlay" id="depositModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>Add Monthly Deposit</h3>
+      <button class="modal-close" onclick="closeDepositModal()">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label>Select Member</label>
+        <select id="depositMember">
+          <option value="">Choose member...</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Amount (৳)</label>
+        <input type="number" id="depositAmount" placeholder="5000">
+      </div>
+      <div class="form-group">
+        <label>Payment Date</label>
+        <input type="date" id="depositDate">
+      </div>
+      <div class="form-group">
+        <label>Notes (Optional)</label>
+        <input type="text" id="depositNotes" placeholder="Any notes...">
+      </div>
+      <div class="penalty-box" id="penaltyBox" style="display:none;">
+        <div class="penalty-label">⚠️ Late Payment Penalty</div>
+        <div class="penalty-amount" id="penaltyAmount">৳0</div>
+        <div style="color: var(--text-muted); font-size: 11px; margin-top: 4px;">Auto-calculated based on payment date</div>
+      </div>
+      <button class="btn-submit" onclick="submitDeposit()">Add Deposit</button>
+    </div>
+  </div>
+</div>
+
+<div class="loading-overlay" id="loadingOverlay">
+  <div class="spinner"></div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+  import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+  import { getDatabase, ref, get, set, update } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
+
+  const firebaseConfig = {
+    apiKey: "AIzaSyAXsZefzQRdjlEE0xb7m1u0uFdBWz_XPpY",
+    authDomain: "unity-capital-v3.firebaseapp.com",
+    databaseURL: "https://unity-capital-v3-default-rtdb.asia-southeast1.firebasedatabase.app",
+    projectId: "unity-capital-v3",
+    storageBucket: "unity-capital-v3.firebasestorage.app",
+    messagingSenderId: "580048346769",
+    appId: "1:580048346769:web:51bd1763f759a0db7ae930"
+  };
+
+  const app = initializeApp(firebaseConfig);
+  const auth = getAuth(app);
+  const db = getDatabase(app);
+
+  let currentUser = null;
+  let userRole = null;
+  let currentMonth = new Date();
+  let membersList = [];
+  let currentTab = 'monthly';
+
+  onAuthStateChanged(auth, async (user) => {
+    if (!user) { window.location.href = 'index.html'; return; }
+    currentUser = user;
+    await checkRole(user.email);
+    document.getElementById('depositDate').value = new Date().toISOString().split('T')[0];
+    loadMembersForSelect();
+    loadDeposits();
+  });
+
+  async function checkRole(email) {
+    const settingsSnap = await get(ref(db, 'settings/roles'));
+    const roles = settingsSnap.val() || {};
+    if (roles.admin && roles.admin.includes(email)) userRole = 'admin';
+    else if (roles.editor && roles.editor.includes(email)) userRole = 'editor';
+    else if (roles.viewer && roles.viewer.includes(email)) userRole = 'viewer';
+    else { window.location.href = 'index.html'; }
+
+    if (userRole === 'viewer') {
+      document.getElementById('addDepositBtn').style.display = 'none';
+    }
+  }
+
+  async function loadMembersForSelect() {
+    const snap = await get(ref(db, 'members'));
+    const data = snap.val() || {};
+    membersList = Object.entries(data).map(([id, m]) => ({ ...m, id })).filter(m => m.status === 'active');
+
+    const select = document.getElementById('depositMember');
+    select.innerHTML = '<option value="">Choose member...</option>';
+    membersList.forEach(m => {
+      const opt = document.createElement('option');
+      opt.value = m.id;
+      opt.textContent = `${m.name} (${m.ucmCode || m.id}) - ৳${m.monthlyDepositAmount || 0}`;
+      select.appendChild(opt);
+    });
+  }
+
+  function getMonthKey(date) {
+    return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
+  }
+
+  function getMonthName(date) {
+    const months = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+    return `${months[date.getMonth()]} ${date.getFullYear()}`;
+  }
+
+  window.switchTab = function(tab) {
+    currentTab = tab;
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    event.target.classList.add('active');
+    loadDeposits();
+  };
+
+  window.changeMonth = function(delta) {
+    currentMonth.setMonth(currentMonth.getMonth() + delta);
+    document.getElementById('currentMonthLabel').textContent = getMonthName(currentMonth);
+    loadDeposits();
+  };
+
+  async function loadDeposits() {
+    showLoading(true);
+    const monthKey = getMonthKey(currentMonth);
+    document.getElementById('currentMonthLabel').textContent = getMonthName(currentMonth);
+
+    const monthlySnap = await get(ref(db, `monthlyDeposits/${monthKey}`));
+    const monthlyData = monthlySnap.val() || {};
+
+    let expected = 0, collected = 0, pending = 0;
+    const container = document.getElementById('depositsList');
+    container.innerHTML = '';
+
+    membersList.forEach(m => {
+      const deposit = monthlyData[m.id];
+      const monthlyAmount = m.monthlyDepositAmount || 0;
+      expected += monthlyAmount;
+
+      let status = 'PENDING';
+      let paidAmount = 0;
+      let paidDate = '-';
+      let penalty = 0;
+
+      if (deposit) {
+        paidAmount = deposit.paidAmount || 0;
+        paidDate = deposit.paidDate || '-';
+        penalty = deposit.penaltyAmount || 0;
+        if (paidAmount >= monthlyAmount) status = 'PAID';
+        else if (paidAmount > 0) status = 'PARTIAL';
+      }
+
+      collected += paidAmount;
+      pending += (monthlyAmount - paidAmount);
+
+      const card = document.createElement('div');
+      card.className = 'deposit-card';
+      const statusClass = status === 'PAID' ? 'status-paid' : status === 'PARTIAL' ? 'status-late' : 'status-pending';
+
+      card.innerHTML = `
+        <div class="deposit-header">
+          <div>
+            <div class="member-name">${m.name}</div>
+            <div class="member-code">${m.ucmCode || m.id}</div>
+          </div>
+          <div style="text-align: right;">
+            <div class="deposit-amount">৳${paidAmount.toLocaleString()}</div>
+            <div class="deposit-status ${statusClass}">${status}</div>
+          </div>
+        </div>
+        <div class="deposit-details">
+          <span>💰 Expected: ৳${monthlyAmount.toLocaleString()}</span>
+          <span>📅 Paid: ${paidDate}</span>
+          ${penalty > 0 ? `<span>⚠️ Penalty: ৳${penalty}</span>` : ''}
+        </div>
+      `;
+      container.appendChild(card);
+    });
+
+    document.getElementById('sumExpected').textContent = '৳' + expected.toLocaleString();
+    document.getElementById('sumCollected').textContent = '৳' + collected.toLocaleString();
+    document.getElementById('sumPending').textContent = '৳' + pending.toLocaleString();
+
+    showLoading(false);
+  }
+
+  window.openDepositModal = function() {
+    if (userRole === 'viewer') { showToast('Viewers cannot add deposits', 'error'); return; }
+    document.getElementById('depositModal').classList.add('active');
+  };
+  window.closeDepositModal = function() {
+    document.getElementById('depositModal').classList.remove('active');
+    document.getElementById('penaltyBox').style.display = 'none';
+  };
+
+  document.getElementById('depositDate').addEventListener('change', calculatePenalty);
+  document.getElementById('depositMember').addEventListener('change', calculatePenalty);
+
+  function calculatePenalty() {
+    const dateStr = document.getElementById('depositDate').value;
+    const memberId = document.getElementById('depositMember').value;
+    if (!dateStr || !memberId) return;
+
+    const day = parseInt(dateStr.split('-')[2]);
+    let penalty = 0;
+
+    if (day >= 11 && day <= 20) penalty = 100;
+    else if (day >= 21 && day <= 31) penalty = 200;
+
+    const member = membersList.find(m => m.id === memberId);
+    if (member) {
+      const monthKey = getMonthKey(new Date(dateStr));
+      // Check if already paid this month
+    }
+
+    if (penalty > 0) {
+      document.getElementById('penaltyAmount').textContent = '৳' + penalty;
+      document.getElementById('penaltyBox').style.display = 'block';
+    } else {
+      document.getElementById('penaltyBox').style.display = 'none';
+    }
+  }
+
+  window.submitDeposit = async function() {
+    const memberId = document.getElementById('depositMember').value;
+    const amount = parseFloat(document.getElementById('depositAmount').value) || 0;
+    const dateStr = document.getElementById('depositDate').value;
+    const notes = document.getElementById('depositNotes').value.trim();
+
+    if (!memberId) { showToast('Please select a member', 'error'); return; }
+    if (amount <= 0) { showToast('Please enter a valid amount', 'error'); return; }
+    if (!dateStr) { showToast('Please select a date', 'error'); return; }
+
+    showLoading(true);
+
+    const member = membersList.find(m => m.id === memberId);
+    const monthKey = getMonthKey(new Date(dateStr));
+    const day = parseInt(dateStr.split('-')[2]);
+    let penalty = 0;
+    if (day >= 11 && day <= 20) penalty = 100;
+    else if (day >= 21 && day <= 31) penalty = 200;
+
+    // Generate TX ID
+    const txSnap = await get(ref(db, 'transactions'));
+    const txCount = Object.keys(txSnap.val() || {}).length + 1;
+    const txId = `DEP-${new Date().getFullYear()}-${String(txCount).padStart(6, '0')}`;
+
+    // Save transaction
+    await set(ref(db, `transactions/${txId}`), {
+      txId, type: 'DEPOSIT', subType: 'MONTHLY',
+      memberId, memberName: member.name,
+      amount, penaltyAmount: penalty, totalAmount: amount + penalty,
+      month: getMonthName(new Date(dateStr)),
+      date: dateStr, notes,
+      createdBy: userRole,
+      createdAt: new Date().toISOString(),
+      status: 'active',
+      financialYear: '2026-2027'
+    });
+
+    // Update monthly deposit
+    await set(ref(db, `monthlyDeposits/${monthKey}/${memberId}`), {
+      memberId, memberName: member.name,
+      expectedAmount: member.monthlyDepositAmount || 0,
+      paidAmount: amount, penaltyAmount: penalty,
+      paidDate: dateStr, txId, status: 'PAID'
+    });
+
+    // Update member
+    const newCapital = (member.totalCapitalDeposit || 0) + amount;
+    await update(ref(db, `members/${memberId}`), {
+      totalCapitalDeposit: newCapital,
+      totalPenaltyPaid: (member.totalPenaltyPaid || 0) + penalty
+    });
+
+    // Update cash book
+    const cashSnap = await get(ref(db, 'cashBook/currentBalance'));
+    const currentBalance = (cashSnap.val() || 0) + amount + penalty;
+    await set(ref(db, 'cashBook/currentBalance'), currentBalance);
+
+    const cbSnap = await get(ref(db, 'cashBook/entries'));
+    const cbCount = Object.keys(cbSnap.val() || {}).length + 1;
+    await set(ref(db, `cashBook/entries/CB-${String(cbCount).padStart(6, '0')}`), {
+      txId, type: 'CREDIT', amount: amount + penalty,
+      balance: currentBalance,
+      description: `Monthly Deposit - ${member.name}`,
+      date: dateStr
+    });
+
+    // Recalculate ownership
+    await recalculateOwnership();
+
+    closeDepositModal();
+    showToast('Deposit added successfully!', 'success');
+    loadDeposits();
+    showLoading(false);
+  };
+
+  async function recalculateOwnership() {
+    const membersSnap = await get(ref(db, 'members'));
+    const members = membersSnap.val() || {};
+    const activeMembers = Object.entries(members).filter(([_, m]) => m.status === 'active');
+    const totalCapital = activeMembers.reduce((sum, [_, m]) => sum + (m.totalCapitalDeposit || 0), 0);
+
+    for (const [id, m] of activeMembers) {
+      const pct = totalCapital > 0 ? ((m.totalCapitalDeposit || 0) / totalCapital * 100) : 0;
+      await update(ref(db, `members/${id}`), { ownershipPercent: parseFloat(pct.toFixed(2)) });
+    }
+  }
+
+  window.goBack = function() { window.location.href = 'index.html'; };
+  window.goTo = function(url) { window.location.href = url; };
+
+  function showLoading(show) { document.getElementById('loadingOverlay').classList.toggle('active', show); }
+  function showToast(msg, type) {
+    const t = document.getElementById('toast');
+    t.textContent = msg; t.className = 'toast ' + type; t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 3000);
+  }
+</script>
+</body>
+</html>

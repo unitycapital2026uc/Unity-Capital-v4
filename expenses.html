@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Expenses - Unity Capital</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#1B2E5C">
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+  :root {
+    --navy: #1B2E5C; --gold: #C9A961; --green: #2E8B57;
+    --dark-bg: #0F1729; --card-bg: #1A2544; --border: #2C3E6B;
+    --text: #F8FAFC; --text-muted: #94A3B8;
+    --danger: #EF4444; --warning: #F59E0B; --info: #3B82F6;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body { font-family: 'Inter', sans-serif; background: var(--dark-bg); color: var(--text); min-height: 100vh; }
+
+  .app-header { background: var(--card-bg); border-bottom: 1px solid var(--border); padding: 12px 16px; display: flex; align-items: center; gap: 12px; position: sticky; top: 0; z-index: 100; }
+  .back-btn { width: 36px; height: 36px; border-radius: 10px; border: 1px solid var(--border); background: var(--dark-bg); color: var(--gold); font-size: 18px; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+  .app-header h1 { font-size: 18px; color: var(--gold); flex: 1; }
+  .add-btn { width: 36px; height: 36px; border-radius: 10px; background: linear-gradient(135deg, var(--navy), #2a4a8a); border: 1px solid var(--gold); color: var(--gold); font-size: 20px; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+
+  .content { padding: 16px; padding-bottom: 90px; }
+
+  .summary-bar { background: var(--card-bg); border: 1px solid var(--border); border-radius: 12px; padding: 16px; display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-bottom: 16px; }
+  .summary-item { text-align: center; }
+  .summary-item .sum-label { font-size: 10px; color: var(--text-muted); text-transform: uppercase; }
+  .summary-item .sum-value { font-size: 20px; font-weight: 700; margin-top: 4px; }
+  .sum-value.red { color: var(--danger); }
+  .sum-value.gold { color: var(--gold); }
+
+  .expense-card { background: var(--card-bg); border: 1px solid var(--border); border-radius: 14px; padding: 14px 16px; margin-bottom: 10px; display: flex; align-items: center; gap: 12px; }
+  .expense-icon { width: 40px; height: 40px; border-radius: 12px; background: rgba(239,68,68,0.1); display: flex; align-items: center; justify-content: center; font-size: 18px; flex-shrink: 0; }
+  .expense-info { flex: 1; }
+  .expense-desc { font-size: 14px; font-weight: 500; }
+  .expense-meta { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+  .expense-amount { font-size: 16px; font-weight: 700; color: var(--danger); }
+
+  .bottom-nav { position: fixed; bottom: 0; left: 0; right: 0; background: var(--card-bg); border-top: 1px solid var(--border); display: flex; justify-content: space-around; padding: 8px 0 20px; z-index: 100; }
+  .nav-item { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 4px 12px; color: var(--text-muted); font-size: 10px; cursor: pointer; transition: all 0.2s; border: none; background: none; font-family: inherit; }
+  .nav-item .nav-icon { font-size: 20px; }
+  .nav-item.active { color: var(--gold); }
+
+  .loading-overlay { position: fixed; inset: 0; background: rgba(15,23,41,0.9); display: none; align-items: center; justify-content: center; z-index: 9998; flex-direction: column; gap: 16px; }
+  .loading-overlay.active { display: flex; }
+  .spinner { width: 40px; height: 40px; border: 3px solid var(--border); border-top-color: var(--gold); border-radius: 50%; animation: spin 0.8s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .toast { position: fixed; top: 20px; left: 50%; transform: translateX(-50%) translateY(-100px); background: var(--card-bg); border: 1px solid var(--gold); border-radius: 12px; padding: 12px 24px; font-size: 14px; z-index: 10000; transition: transform 0.3s ease; box-shadow: 0 10px 40px rgba(0,0,0,0.3); }
+  .toast.show { transform: translateX(-50%) translateY(0); }
+  .toast.error { border-color: var(--danger); color: var(--danger); }
+  .toast.success { border-color: var(--green); color: var(--green); }
+
+  .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.7); display: none; align-items: center; justify-content: center; z-index: 200; padding: 20px; }
+  .modal-overlay.active { display: flex; }
+  .modal { background: var(--card-bg); border: 1px solid var(--border); border-radius: 20px; width: 100%; max-width: 400px; max-height: 90vh; overflow-y: auto; }
+  .modal-header { padding: 20px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; }
+  .modal-header h3 { color: var(--gold); font-size: 18px; }
+  .modal-close { width: 32px; height: 32px; border-radius: 8px; border: 1px solid var(--border); background: var(--dark-bg); color: var(--text-muted); cursor: pointer; font-size: 18px; }
+  .modal-body { padding: 20px; }
+  .form-group { margin-bottom: 16px; }
+  .form-group label { display: block; font-size: 12px; color: var(--text-muted); margin-bottom: 6px; text-transform: uppercase; letter-spacing: 1px; }
+  .form-group input, .form-group select {
+    width: 100%; padding: 12px 16px;
+    background: var(--dark-bg); border: 1px solid var(--border);
+    border-radius: 12px; color: var(--text); font-size: 14px; font-family: inherit;
+    outline: none; transition: all 0.2s;
+  }
+  .form-group input:focus, .form-group select:focus { border-color: var(--gold); }
+  .form-group input::placeholder { color: var(--text-muted); }
+  .btn-submit { width: 100%; padding: 14px; background: linear-gradient(135deg, var(--navy), #2a4a8a); border: 1px solid var(--gold); border-radius: 12px; color: var(--gold); font-size: 15px; font-weight: 600; font-family: inherit; cursor: pointer; transition: all 0.2s; }
+  .btn-submit:hover { transform: translateY(-2px); box-shadow: 0 8px 25px rgba(201,169,97,0.2); }
+</style>
+</head>
+<body>
+
+<div class="app-header">
+  <button class="back-btn" onclick="goBack()">←</button>
+  <img src="icon-192.png" style="width:28px;height:28px;border-radius:8px;border:1px solid var(--gold);object-fit:cover;margin-right:8px;"><h1>Expenses</h1>
+  <button class="add-btn" id="addExpenseBtn" onclick="openExpenseModal()">+</button>
+</div>
+
+<div class="content">
+  <div class="summary-bar">
+    <div class="summary-item">
+      <div class="sum-label">Total Expenses</div>
+      <div class="sum-value red" id="sumTotal">৳0</div>
+    </div>
+    <div class="summary-item">
+      <div class="sum-label">This Month</div>
+      <div class="sum-value gold" id="sumMonth">৳0</div>
+    </div>
+  </div>
+
+  <div id="expensesList"></div>
+</div>
+
+<div class="bottom-nav">
+  <button class="nav-item" onclick="goTo('index.html')"><span class="nav-icon">🏠</span><span>Home</span></button>
+  <button class="nav-item" onclick="goTo('members.html')"><span class="nav-icon">👥</span><span>Members</span></button>
+  <button class="nav-item" onclick="goTo('reports.html')"><span class="nav-icon">📊</span><span>Reports</span></button>
+  <button class="nav-item" onclick="goTo('settings.html')"><span class="nav-icon">⚙️</span><span>Settings</span></button>
+</div>
+
+<!-- Add Expense Modal -->
+<div class="modal-overlay" id="expenseModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>Add Expense</h3>
+      <button class="modal-close" onclick="closeExpenseModal()">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label>Category</label>
+        <select id="expCategory">
+          <option value="Office">Office</option>
+          <option value="Transport">Transport</option>
+          <option value="Food">Food</option>
+          <option value="Utility">Utility</option>
+          <option value="Other">Other</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Description</label>
+        <input type="text" id="expDesc" placeholder="e.g. Stationery purchase">
+      </div>
+      <div class="form-group">
+        <label>Amount (৳)</label>
+        <input type="number" id="expAmount" placeholder="500">
+      </div>
+      <div class="form-group">
+        <label>Date</label>
+        <input type="date" id="expDate">
+      </div>
+      <button class="btn-submit" onclick="submitExpense()">Add Expense</button>
+    </div>
+  </div>
+</div>
+
+<div class="loading-overlay" id="loadingOverlay">
+  <div class="spinner"></div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+  import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+  import { getDatabase, ref, get, set, update } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
+
+  const firebaseConfig = {
+    apiKey: "AIzaSyAXsZefzQRdjlEE0xb7m1u0uFdBWz_XPpY",
+    authDomain: "unity-capital-v3.firebaseapp.com",
+    databaseURL: "https://unity-capital-v3-default-rtdb.asia-southeast1.firebasedatabase.app",
+    projectId: "unity-capital-v3",
+    storageBucket: "unity-capital-v3.firebasestorage.app",
+    messagingSenderId: "580048346769",
+    appId: "1:580048346769:web:51bd1763f759a0db7ae930"
+  };
+
+  const app = initializeApp(firebaseConfig);
+  const auth = getAuth(app);
+  const db = getDatabase(app);
+
+  let currentUser = null;
+  let userRole = null;
+  let allExpenses = [];
+
+  onAuthStateChanged(auth, async (user) => {
+    if (!user) { window.location.href = 'index.html'; return; }
+    currentUser = user;
+    await checkRole(user.email);
+    document.getElementById('expDate').value = new Date().toISOString().split('T')[0];
+    loadExpenses();
+  });
+
+  async function checkRole(email) {
+    const settingsSnap = await get(ref(db, 'settings/roles'));
+    const roles = settingsSnap.val() || {};
+    if (roles.admin && roles.admin.includes(email)) userRole = 'admin';
+    else if (roles.editor && roles.editor.includes(email)) userRole = 'editor';
+    else if (roles.viewer && roles.viewer.includes(email)) userRole = 'viewer';
+    else { window.location.href = 'index.html'; }
+
+    if (userRole === 'viewer') {
+      document.getElementById('addExpenseBtn').style.display = 'none';
+    }
+  }
+
+  async function loadExpenses() {
+    showLoading(true);
+    const snap = await get(ref(db, 'expenses'));
+    const data = snap.val() || {};
+    allExpenses = Object.entries(data).map(([id, e]) => ({ ...e, id }))
+      .sort((a, b) => new Date(b.date) - new Date(a.date));
+
+    renderExpenses();
+    showLoading(false);
+  }
+
+  function renderExpenses() {
+    const container = document.getElementById('expensesList');
+    container.innerHTML = '';
+
+    let total = 0, monthTotal = 0;
+    const currentMonth = new Date().toISOString().slice(0, 7);
+
+    allExpenses.forEach(e => {
+      total += e.amount || 0;
+      if (e.date && e.date.startsWith(currentMonth)) monthTotal += e.amount || 0;
+
+      const card = document.createElement('div');
+      card.className = 'expense-card';
+      card.innerHTML = `
+        <div class="expense-icon">📄</div>
+        <div class="expense-info">
+          <div class="expense-desc">${e.description || e.category}</div>
+          <div class="expense-meta">${e.category} • ${e.date} • ${e.createdBy || 'system'}</div>
+        </div>
+        <div class="expense-amount">-৳${(e.amount || 0).toLocaleString()}</div>
+      `;
+      container.appendChild(card);
+    });
+
+    document.getElementById('sumTotal').textContent = '৳' + total.toLocaleString();
+    document.getElementById('sumMonth').textContent = '৳' + monthTotal.toLocaleString();
+  }
+
+  window.openExpenseModal = function() {
+    if (userRole === 'viewer') { showToast('Viewers cannot add expenses', 'error'); return; }
+    document.getElementById('expenseModal').classList.add('active');
+  };
+  window.closeExpenseModal = function() {
+    document.getElementById('expenseModal').classList.remove('active');
+  };
+
+  window.submitExpense = async function() {
+    const category = document.getElementById('expCategory').value;
+    const desc = document.getElementById('expDesc').value.trim();
+    const amount = parseFloat(document.getElementById('expAmount').value) || 0;
+    const date = document.getElementById('expDate').value;
+
+    if (!desc || amount <= 0 || !date) { showToast('Please fill all fields', 'error'); return; }
+
+    showLoading(true);
+
+    const expSnap = await get(ref(db, 'expenses'));
+    const expCount = Object.keys(expSnap.val() || {}).length + 1;
+    const expId = `EXP-${new Date().getFullYear()}-${String(expCount).padStart(6, '0')}`;
+
+    await set(ref(db, `expenses/${expId}`), {
+      expId, category, description: desc, amount, date,
+      createdBy: userRole,
+      financialYear: '2026-2027'
+    });
+
+    // Deduct from cash book
+    const cashSnap = await get(ref(db, 'cashBook/currentBalance'));
+    const currentBalance = (cashSnap.val() || 0) - amount;
+    await set(ref(db, 'cashBook/currentBalance'), currentBalance);
+
+    const cbSnap = await get(ref(db, 'cashBook/entries'));
+    const cbCount = Object.keys(cbSnap.val() || {}).length + 1;
+    await set(ref(db, `cashBook/entries/CB-${String(cbCount).padStart(6, '0')}`), {
+      txId: expId, type: 'DEBIT', amount,
+      balance: currentBalance,
+      description: `Expense - ${desc}`,
+      date
+    });
+
+    closeExpenseModal();
+    document.getElementById('expDesc').value = '';
+    document.getElementById('expAmount').value = '';
+    showToast('Expense added!', 'success');
+    loadExpenses();
+    showLoading(false);
+  };
+
+  window.goBack = function() { window.location.href = 'index.html'; };
+  window.goTo = function(url) { window.location.href = url; };
+
+  function showLoading(show) { document.getElementById('loadingOverlay').classList.toggle('active', show); }
+  function showToast(msg, type) {
+    const t = document.getElementById('toast');
+    t.textContent = msg; t.className = 'toast ' + type; t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 3000);
+  }
+</script>
+</body>
+</html>

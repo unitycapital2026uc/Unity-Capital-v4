@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Cash Book - Unity Capital</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#1B2E5C">
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+  :root {
+    --navy: #1B2E5C; --gold: #C9A961; --green: #2E8B57;
+    --dark-bg: #0F1729; --card-bg: #1A2544; --border: #2C3E6B;
+    --text: #F8FAFC; --text-muted: #94A3B8;
+    --danger: #EF4444; --warning: #F59E0B; --info: #3B82F6;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body { font-family: 'Inter', sans-serif; background: var(--dark-bg); color: var(--text); min-height: 100vh; }
+
+  .app-header { background: var(--card-bg); border-bottom: 1px solid var(--border); padding: 12px 16px; display: flex; align-items: center; gap: 12px; position: sticky; top: 0; z-index: 100; }
+  .back-btn { width: 36px; height: 36px; border-radius: 10px; border: 1px solid var(--border); background: var(--dark-bg); color: var(--gold); font-size: 18px; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+  .app-header h1 { font-size: 18px; color: var(--gold); flex: 1; }
+
+  .content { padding: 16px; padding-bottom: 90px; }
+
+  .balance-card {
+    background: linear-gradient(135deg, var(--navy), #1a3a6e);
+    border: 1px solid var(--gold); border-radius: 20px;
+    padding: 24px; text-align: center; margin-bottom: 16px;
+  }
+  .balance-card .balance-label { font-size: 12px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 2px; }
+  .balance-card .balance-amount { font-size: 36px; font-weight: 800; color: var(--gold); margin: 8px 0; }
+  .balance-card .balance-date { font-size: 12px; color: var(--text-muted); }
+
+  .filter-bar {
+    display: flex; gap: 8px; margin-bottom: 16px;
+  }
+  .filter-btn {
+    flex: 1; padding: 10px; background: var(--card-bg); border: 1px solid var(--border);
+    border-radius: 12px; color: var(--text-muted); font-size: 12px; font-weight: 600;
+    text-align: center; cursor: pointer; transition: all 0.2s; font-family: inherit;
+  }
+  .filter-btn.active { background: var(--navy); border-color: var(--gold); color: var(--gold); }
+
+  .entry-card {
+    background: var(--card-bg); border: 1px solid var(--border);
+    border-radius: 14px; padding: 14px 16px; margin-bottom: 10px;
+    display: flex; align-items: center; gap: 12px;
+  }
+  .entry-icon {
+    width: 40px; height: 40px; border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px; flex-shrink: 0;
+  }
+  .entry-icon.credit { background: rgba(46,139,87,0.15); }
+  .entry-icon.debit { background: rgba(239,68,68,0.15); }
+  .entry-info { flex: 1; min-width: 0; }
+  .entry-desc { font-size: 14px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .entry-meta { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+  .entry-amount { text-align: right; }
+  .entry-amount .amount { font-size: 16px; font-weight: 700; }
+  .entry-amount .amount.credit { color: var(--green); }
+  .entry-amount .amount.debit { color: var(--danger); }
+  .entry-amount .balance { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+
+  .bottom-nav { position: fixed; bottom: 0; left: 0; right: 0; background: var(--card-bg); border-top: 1px solid var(--border); display: flex; justify-content: space-around; padding: 8px 0 20px; z-index: 100; }
+  .nav-item { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 4px 12px; color: var(--text-muted); font-size: 10px; cursor: pointer; transition: all 0.2s; border: none; background: none; font-family: inherit; }
+  .nav-item .nav-icon { font-size: 20px; }
+  .nav-item.active { color: var(--gold); }
+
+  .loading-overlay { position: fixed; inset: 0; background: rgba(15,23,41,0.9); display: none; align-items: center; justify-content: center; z-index: 9998; flex-direction: column; gap: 16px; }
+  .loading-overlay.active { display: flex; }
+  .spinner { width: 40px; height: 40px; border: 3px solid var(--border); border-top-color: var(--gold); border-radius: 50%; animation: spin 0.8s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .toast { position: fixed; top: 20px; left: 50%; transform: translateX(-50%) translateY(-100px); background: var(--card-bg); border: 1px solid var(--gold); border-radius: 12px; padding: 12px 24px; font-size: 14px; z-index: 10000; transition: transform 0.3s ease; box-shadow: 0 10px 40px rgba(0,0,0,0.3); }
+  .toast.show { transform: translateX(-50%) translateY(0); }
+</style>
+</head>
+<body>
+
+<div class="app-header">
+  <button class="back-btn" onclick="goBack()">←</button>
+  <img src="icon-192.png" style="width:28px;height:28px;border-radius:8px;border:1px solid var(--gold);object-fit:cover;margin-right:8px;"><h1>Cash Book</h1>
+</div>
+
+<div class="content">
+  <div class="balance-card">
+    <div class="balance-label">Current Balance</div>
+    <div class="balance-amount" id="currentBalance">৳ 0</div>
+    <div class="balance-date" id="balanceDate">Updated: Now</div>
+  </div>
+
+  <div class="filter-bar">
+    <button class="filter-btn active" onclick="filterEntries('all')">All</button>
+    <button class="filter-btn" onclick="filterEntries('credit')">Credit</button>
+    <button class="filter-btn" onclick="filterEntries('debit')">Debit</button>
+  </div>
+
+  <div id="entriesList"></div>
+</div>
+
+<div class="bottom-nav">
+  <button class="nav-item" onclick="goTo('index.html')"><span class="nav-icon">🏠</span><span>Home</span></button>
+  <button class="nav-item" onclick="goTo('members.html')"><span class="nav-icon">👥</span><span>Members</span></button>
+  <button class="nav-item" onclick="goTo('reports.html')"><span class="nav-icon">📊</span><span>Reports</span></button>
+  <button class="nav-item" onclick="goTo('settings.html')"><span class="nav-icon">⚙️</span><span>Settings</span></button>
+</div>
+
+<div class="loading-overlay" id="loadingOverlay">
+  <div class="spinner"></div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+  import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+  import { getDatabase, ref, get } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
+
+  const firebaseConfig = {
+    apiKey: "AIzaSyAXsZefzQRdjlEE0xb7m1u0uFdBWz_XPpY",
+    authDomain: "unity-capital-v3.firebaseapp.com",
+    databaseURL: "https://unity-capital-v3-default-rtdb.asia-southeast1.firebasedatabase.app",
+    projectId: "unity-capital-v3",
+    storageBucket: "unity-capital-v3.firebasestorage.app",
+    messagingSenderId: "580048346769",
+    appId: "1:580048346769:web:51bd1763f759a0db7ae930"
+  };
+
+  const app = initializeApp(firebaseConfig);
+  const auth = getAuth(app);
+  const db = getDatabase(app);
+
+  let allEntries = [];
+  let currentFilter = 'all';
+
+  onAuthStateChanged(auth, async (user) => {
+    if (!user) { window.location.href = 'index.html'; return; }
+    loadCashBook();
+  });
+
+  async function loadCashBook() {
+    showLoading(true);
+    const snap = await get(ref(db, 'cashBook'));
+    const data = snap.val() || {};
+
+    document.getElementById('currentBalance').textContent = '৳ ' + (data.currentBalance || 0).toLocaleString();
+    document.getElementById('balanceDate').textContent = 'Updated: ' + new Date().toLocaleString('en-BD', { hour: '2-digit', minute: '2-digit', day: 'numeric', month: 'short' });
+
+    allEntries = Object.entries(data.entries || {})
+      .map(([id, e]) => ({ ...e, id }))
+      .sort((a, b) => new Date(b.date + 'T' + (b.time || '00:00')) - new Date(a.date + 'T' + (a.time || '00:00')));
+
+    renderEntries();
+    showLoading(false);
+  }
+
+  function renderEntries() {
+    const container = document.getElementById('entriesList');
+    container.innerHTML = '';
+
+    let filtered = allEntries;
+    if (currentFilter === 'credit') filtered = allEntries.filter(e => e.type === 'CREDIT');
+    else if (currentFilter === 'debit') filtered = allEntries.filter(e => e.type === 'DEBIT');
+
+    if (filtered.length === 0) {
+      container.innerHTML = '<div style="text-align:center;padding:40px;color:var(--text-muted);">No entries found</div>';
+      return;
+    }
+
+    filtered.forEach(e => {
+      const isCredit = e.type === 'CREDIT';
+      const card = document.createElement('div');
+      card.className = 'entry-card';
+      card.innerHTML = `
+        <div class="entry-icon ${isCredit ? 'credit' : 'debit'}">
+          ${isCredit ? '💰' : '💸'}
+        </div>
+        <div class="entry-info">
+          <div class="entry-desc">${e.description || 'Transaction'}</div>
+          <div class="entry-meta">${e.date} • ${e.txId || e.id}</div>
+        </div>
+        <div class="entry-amount">
+          <div class="amount ${isCredit ? 'credit' : 'debit'}">${isCredit ? '+' : '-'}৳${(e.amount || 0).toLocaleString()}</div>
+          <div class="balance">Bal: ৳${(e.balance || 0).toLocaleString()}</div>
+        </div>
+      `;
+      container.appendChild(card);
+    });
+  }
+
+  window.filterEntries = function(filter) {
+    currentFilter = filter;
+    document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+    event.target.classList.add('active');
+    renderEntries();
+  };
+
+  window.goBack = function() { window.location.href = 'index.html'; };
+  window.goTo = function(url) { window.location.href = url; };
+
+  function showLoading(show) { document.getElementById('loadingOverlay').classList.toggle('active', show); }
+</script>
+</body>
+</html>

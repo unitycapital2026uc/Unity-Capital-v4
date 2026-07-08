@@ -1,0 +1,1001 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Unity Capital</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#1B2E5C">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+
+  :root {
+    --navy: #1B2E5C;
+    --gold: #C9A961;
+    --green: #2E8B57;
+    --dark-bg: #0F1729;
+    --card-bg: #1A2544;
+    --border: #2C3E6B;
+    --text: #F8FAFC;
+    --text-muted: #94A3B8;
+    --danger: #EF4444;
+    --warning: #F59E0B;
+    --info: #3B82F6;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body {
+    font-family: 'Inter', sans-serif;
+    background: var(--dark-bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Splash Screen */
+  #splash {
+    position: fixed; inset: 0;
+    background: var(--dark-bg);
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    z-index: 9999;
+    transition: opacity 0.6s ease;
+  }
+  #splash .logo-icon {
+    width: 100px; height: 100px;
+    border: 3px solid var(--gold);
+    border-radius: 24px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 48px; color: var(--gold);
+    margin-bottom: 24px;
+    animation: pulse 2s infinite;
+  }
+  @keyframes pulse {
+    0%, 100% { transform: scale(1); box-shadow: 0 0 20px rgba(201,169,97,0.3); }
+    50% { transform: scale(1.05); box-shadow: 0 0 40px rgba(201,169,97,0.5); }
+  }
+  #splash h1 { font-size: 28px; color: var(--gold); letter-spacing: 4px; font-weight: 800; }
+  #splash p { color: var(--text-muted); margin-top: 8px; font-size: 14px; }
+  #splash .version { position: absolute; bottom: 30px; color: var(--text-muted); font-size: 12px; }
+
+  /* Auth Screens */
+  .auth-screen {
+    display: none;
+    min-height: 100vh;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    animation: fadeIn 0.4s ease;
+  }
+  .auth-screen.active { display: flex; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+
+  .auth-card {
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 40px 30px;
+    width: 100%; max-width: 380px;
+    text-align: center;
+  }
+  .auth-card .logo-small {
+    width: 60px; height: 60px;
+    border: 2px solid var(--gold);
+    border-radius: 16px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 28px; color: var(--gold);
+    margin: 0 auto 20px;
+  }
+  .auth-card h2 { font-size: 22px; margin-bottom: 8px; }
+  .auth-card p { color: var(--text-muted); font-size: 14px; margin-bottom: 30px; }
+
+  .btn {
+    width: 100%; padding: 14px;
+    border: none; border-radius: 12px;
+    font-size: 15px; font-weight: 600; font-family: inherit;
+    cursor: pointer; transition: all 0.2s;
+    display: flex; align-items: center; justify-content: center; gap: 10px;
+  }
+  .btn-primary {
+    background: linear-gradient(135deg, var(--navy), #2a4a8a);
+    color: var(--gold);
+    border: 1px solid var(--gold);
+  }
+  .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 8px 25px rgba(201,169,97,0.2); }
+  .btn-google {
+    background: #fff; color: #333;
+    margin-top: 12px;
+  }
+  .btn-google:hover { background: #f5f5f5; }
+  .btn-danger {
+    background: rgba(239,68,68,0.1);
+    color: var(--danger);
+    border: 1px solid var(--danger);
+    margin-top: 12px;
+  }
+
+  /* PIN Screen */
+  .pin-dots {
+    display: flex; gap: 16px;
+    justify-content: center;
+    margin: 30px 0;
+  }
+  .pin-dot {
+    width: 16px; height: 16px;
+    border-radius: 50%;
+    border: 2px solid var(--gold);
+    transition: all 0.2s;
+  }
+  .pin-dot.filled { background: var(--gold); box-shadow: 0 0 10px rgba(201,169,97,0.5); }
+  .pin-error {
+    color: var(--danger);
+    font-size: 13px;
+    margin-top: -10px;
+    margin-bottom: 15px;
+    height: 20px;
+  }
+  .pin-keypad {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+    max-width: 280px;
+    margin: 0 auto;
+  }
+  .pin-key {
+    aspect-ratio: 1;
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    background: var(--dark-bg);
+    color: var(--text);
+    font-size: 22px; font-weight: 600;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer; transition: all 0.15s;
+    user-select: none;
+  }
+  .pin-key:active { background: var(--navy); transform: scale(0.95); }
+  .pin-key.delete { color: var(--danger); font-size: 18px; }
+  .pin-key.empty { border: none; background: transparent; cursor: default; }
+
+  /* Pending Screen */
+  .pending-icon { font-size: 64px; margin-bottom: 20px; }
+  .pending-text { color: var(--warning); font-size: 18px; font-weight: 600; }
+
+  /* Dashboard */
+  #dashboard { display: none; min-height: 100vh; }
+  #dashboard.active { display: block; }
+
+  .app-header {
+    background: var(--card-bg);
+    border-bottom: 1px solid var(--border);
+    padding: 12px 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky; top: 0; z-index: 100;
+  }
+  .app-header .brand {
+    display: flex; align-items: center; gap: 10px;
+  }
+  .app-header .brand-icon {
+    width: 36px; height: 36px;
+    border: 2px solid var(--gold);
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 16px; color: var(--gold);
+  }
+  .app-header .brand-text { font-size: 16px; font-weight: 700; color: var(--gold); letter-spacing: 1px; }
+  .app-header .user-info {
+    display: flex; align-items: center; gap: 8px;
+    font-size: 12px; color: var(--text-muted);
+  }
+  .app-header .user-avatar {
+    width: 32px; height: 32px; border-radius: 50%;
+    border: 2px solid var(--gold);
+    object-fit: cover;
+  }
+  .app-header .role-badge {
+    padding: 3px 10px; border-radius: 20px;
+    font-size: 10px; font-weight: 700; text-transform: uppercase;
+  }
+  .role-admin { background: rgba(239,68,68,0.15); color: var(--danger); }
+  .role-editor { background: rgba(245,158,11,0.15); color: var(--warning); }
+  .role-viewer { background: rgba(59,130,246,0.15); color: var(--info); }
+
+  .dashboard-content { padding: 16px; padding-bottom: 90px; }
+
+  /* Year Selector */
+  .year-bar {
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 16px;
+    font-size: 14px;
+  }
+  .year-bar .year-label { color: var(--text-muted); }
+  .year-bar .year-value { color: var(--gold); font-weight: 600; }
+
+  /* Hero Card */
+  .hero-card {
+    background: linear-gradient(135deg, var(--navy), #1a3a6e);
+    border: 1px solid var(--gold);
+    border-radius: 20px;
+    padding: 24px;
+    margin-bottom: 16px;
+    position: relative;
+    overflow: hidden;
+  }
+  .hero-card::before {
+    content: '';
+    position: absolute; top: -50%; right: -20%;
+    width: 200px; height: 200px;
+    background: radial-gradient(circle, rgba(201,169,97,0.1), transparent);
+    border-radius: 50%;
+  }
+  .hero-card .hero-label { font-size: 12px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 2px; }
+  .hero-card .hero-amount { font-size: 36px; font-weight: 800; color: var(--gold); margin: 8px 0; }
+  .hero-card .hero-sub { display: flex; gap: 20px; margin-top: 16px; }
+  .hero-card .hero-sub-item { font-size: 13px; }
+  .hero-card .hero-sub-item span { color: var(--text-muted); display: block; font-size: 11px; margin-bottom: 2px; }
+  .hero-card .hero-sub-item strong { color: var(--green); font-size: 15px; }
+
+  /* Stats Grid */
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+  .stat-card {
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 16px;
+    transition: all 0.2s;
+  }
+  .stat-card:hover { border-color: var(--gold); transform: translateY(-2px); }
+  .stat-card .stat-icon { font-size: 24px; margin-bottom: 8px; }
+  .stat-card .stat-label { font-size: 11px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 1px; }
+  .stat-card .stat-value { font-size: 20px; font-weight: 700; margin-top: 4px; }
+  .stat-card .stat-value.positive { color: var(--green); }
+  .stat-card .stat-value.negative { color: var(--danger); }
+  .stat-card .stat-value.neutral { color: var(--gold); }
+
+  /* Alerts Section */
+  .alerts-section {
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 16px;
+    margin-bottom: 16px;
+  }
+  .alerts-section h3 { font-size: 14px; color: var(--warning); margin-bottom: 12px; display: flex; align-items: center; gap: 8px; }
+  .alert-item {
+    display: flex; align-items: center; gap: 12px;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--border);
+    font-size: 13px;
+  }
+  .alert-item:last-child { border-bottom: none; }
+  .alert-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+  .alert-dot.red { background: var(--danger); box-shadow: 0 0 8px rgba(239,68,68,0.5); }
+  .alert-dot.orange { background: var(--warning); box-shadow: 0 0 8px rgba(245,158,11,0.5); }
+  .alert-dot.yellow { background: #EAB308; }
+  .alert-text { flex: 1; }
+  .alert-count { font-weight: 700; }
+
+  /* Ownership Chart */
+  .ownership-section {
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 16px;
+    margin-bottom: 16px;
+  }
+  .ownership-section h3 { font-size: 14px; color: var(--gold); margin-bottom: 16px; }
+  .ownership-bar {
+    display: flex; align-items: center; gap: 12px;
+    margin-bottom: 12px;
+  }
+  .ownership-bar .bar-name { width: 80px; font-size: 12px; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ownership-bar .bar-track { flex: 1; height: 8px; background: var(--dark-bg); border-radius: 4px; overflow: hidden; }
+  .ownership-bar .bar-fill { height: 100%; border-radius: 4px; transition: width 0.6s ease; }
+  .ownership-bar .bar-pct { width: 45px; text-align: right; font-size: 12px; font-weight: 600; color: var(--gold); }
+  .ownership-section .view-all {
+    text-align: center; margin-top: 12px;
+    font-size: 12px; color: var(--text-muted);
+    cursor: pointer;
+  }
+  .ownership-section .view-all:hover { color: var(--gold); }
+
+  /* Bottom Nav */
+  .bottom-nav {
+    position: fixed; bottom: 0; left: 0; right: 0;
+    background: var(--card-bg);
+    border-top: 1px solid var(--border);
+    display: flex;
+    justify-content: space-around;
+    padding: 8px 0 20px;
+    z-index: 100;
+  }
+  .nav-item {
+    display: flex; flex-direction: column;
+    align-items: center; gap: 4px;
+    padding: 4px 12px;
+    color: var(--text-muted);
+    font-size: 10px;
+    cursor: pointer; transition: all 0.2s;
+    border: none; background: none; font-family: inherit;
+  }
+  .nav-item .nav-icon { font-size: 20px; }
+  .nav-item.active { color: var(--gold); }
+  .nav-item:hover { color: var(--gold); }
+
+  /* Loading Overlay */
+  .loading-overlay {
+    position: fixed; inset: 0;
+    background: rgba(15,23,41,0.9);
+    display: none;
+    align-items: center; justify-content: center;
+    z-index: 9998;
+    flex-direction: column;
+    gap: 16px;
+  }
+  .loading-overlay.active { display: flex; }
+  .spinner {
+    width: 40px; height: 40px;
+    border: 3px solid var(--border);
+    border-top-color: var(--gold);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .loading-text { color: var(--text-muted); font-size: 14px; }
+
+  /* Toast */
+  .toast {
+    position: fixed; top: 20px; left: 50%; transform: translateX(-50%) translateY(-100px);
+    background: var(--card-bg);
+    border: 1px solid var(--gold);
+    border-radius: 12px;
+    padding: 12px 24px;
+    font-size: 14px;
+    z-index: 10000;
+    transition: transform 0.3s ease;
+    box-shadow: 0 10px 40px rgba(0,0,0,0.3);
+  }
+  .toast.show { transform: translateX(-50%) translateY(0); }
+  .toast.error { border-color: var(--danger); color: var(--danger); }
+  .toast.success { border-color: var(--green); color: var(--green); }
+
+  /* Quick Actions */
+  .quick-actions {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+    margin-bottom: 16px;
+  }
+  .quick-action {
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 16px 8px;
+    text-align: center;
+    cursor: pointer; transition: all 0.2s;
+  }
+  .quick-action:hover { border-color: var(--gold); transform: translateY(-2px); }
+  .quick-action .qa-icon { font-size: 24px; margin-bottom: 6px; }
+  .quick-action .qa-label { font-size: 10px; color: var(--text-muted); }
+
+  /* Responsive */
+  @media (min-width: 768px) {
+    .dashboard-content { max-width: 600px; margin: 0 auto; }
+    .stats-grid { grid-template-columns: repeat(4, 1fr); }
+  }
+</style>
+</head>
+<body>
+
+<!-- Splash Screen -->
+<div id="splash">
+  <img src="icon-192.png" src="icon-192.png" style="width:140px;height:140px;border-radius:24px;margin-bottom:20px;animation:pulse 2s infinite;object-fit:cover;">
+  <h1>UNITY CAPITAL</h1>
+  <p>Together We Save, Together We Grow</p>
+  <div class="version">v1.0 | Loading...</div>
+</div>
+
+<!-- Google Login Screen -->
+<div id="loginScreen" class="auth-screen">
+  <div class="auth-card">
+    <img src="icon-192.png" src="icon-192.png" style="width:60px;height:60px;border-radius:16px;border:2px solid var(--gold);object-fit:cover;margin:0 auto 20px;display:block;">
+    <h2>Welcome Back</h2>
+    <p>Sign in with your Google account to continue</p>
+    <button class="btn btn-google" onclick="signInWithGoogle()">
+      <svg width="18" height="18" viewBox="0 0 24 24"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/></svg>
+      Sign in with Google
+    </button>
+  </div>
+</div>
+
+<!-- PIN Screen -->
+<div id="pinScreen" class="auth-screen">
+  <div class="auth-card">
+    <img src="icon-192.png" src="icon-192.png" style="width:60px;height:60px;border-radius:16px;border:2px solid var(--gold);object-fit:cover;margin:0 auto 20px;display:block;">
+    <h2>Enter PIN</h2>
+    <p id="pinUserName">Welcome</p>
+    <div class="pin-dots" id="pinDots">
+      <div class="pin-dot"></div>
+      <div class="pin-dot"></div>
+      <div class="pin-dot"></div>
+      <div class="pin-dot"></div>
+    </div>
+    <div class="pin-error" id="pinError"></div>
+    <div class="pin-keypad">
+      <div class="pin-key" onclick="enterPin(1)">1</div>
+      <div class="pin-key" onclick="enterPin(2)">2</div>
+      <div class="pin-key" onclick="enterPin(3)">3</div>
+      <div class="pin-key" onclick="enterPin(4)">4</div>
+      <div class="pin-key" onclick="enterPin(5)">5</div>
+      <div class="pin-key" onclick="enterPin(6)">6</div>
+      <div class="pin-key" onclick="enterPin(7)">7</div>
+      <div class="pin-key" onclick="enterPin(8)">8</div>
+      <div class="pin-key" onclick="enterPin(9)">9</div>
+      <div class="pin-key empty"></div>
+      <div class="pin-key" onclick="enterPin(0)">0</div>
+      <div class="pin-key delete" onclick="deletePin()">⌫</div>
+    </div>
+    <button class="btn btn-danger" onclick="signOut()">Use Different Account</button>
+  </div>
+</div>
+
+<!-- Pending Approval Screen -->
+<div id="pendingScreen" class="auth-screen">
+  <div class="auth-card">
+    <div class="pending-icon">⏳</div>
+    <h2>Awaiting Approval</h2>
+    <p class="pending-text">Your account is pending admin approval</p>
+    <p style="color: var(--text-muted); font-size: 13px; margin-top: 12px;">Please contact the admin to get access</p>
+    <button class="btn btn-danger" onclick="signOut()" style="margin-top: 24px;">Sign Out</button>
+  </div>
+</div>
+
+<!-- Dashboard -->
+<div id="dashboard">
+  <div class="app-header">
+    <div class="brand">
+      <img src="icon-192.png" src="icon-192.png" style="width:36px;height:36px;border-radius:10px;border:2px solid var(--gold);object-fit:cover;">
+      <div class="brand-text">UNITY CAPITAL</div>
+    </div>
+    <div class="user-info">
+      <span id="headerRole" class="role-badge">ADMIN</span>
+      <img id="headerAvatar" src="" alt="" class="user-avatar" style="display:none;">
+    </div>
+  </div>
+
+  <div class="dashboard-content">
+    <!-- Year Selector -->
+    <div class="year-bar">
+      <span class="year-label">📅 Financial Year</span>
+      <span class="year-value" id="currentYear">2026-2027 ▼</span>
+    </div>
+
+    <!-- Hero Card -->
+    <div class="hero-card">
+      <div class="hero-label">Total Assets</div>
+      <div class="hero-amount" id="totalAssets">৳ 0</div>
+      <div class="hero-sub">
+        <div class="hero-sub-item">
+          <span>Cash on Hand</span>
+          <strong id="cashOnHand">৳ 0</strong>
+        </div>
+        <div class="hero-sub-item">
+          <span>Invested</span>
+          <strong id="investedAmount">৳ 0</strong>
+        </div>
+      </div>
+    </div>
+
+    <!-- Quick Actions -->
+    <div class="quick-actions" id="quickActions">
+      <div class="quick-action" onclick="navigateTo('deposits')">
+        <div class="qa-icon">💰</div>
+        <div class="qa-label">Deposit</div>
+      </div>
+      <div class="quick-action" onclick="navigateTo('sales')">
+        <div class="qa-icon">🛒</div>
+        <div class="qa-label">Sale</div>
+      </div>
+      <div class="quick-action" onclick="navigateTo('investments')">
+        <div class="qa-icon">📈</div>
+        <div class="qa-label">Invest</div>
+      </div>
+      <div class="quick-action" onclick="navigateTo('members')">
+        <div class="qa-icon">👥</div>
+        <div class="qa-label">Members</div>
+      </div>
+      <div class="quick-action" onclick="navigateTo('withdrawals')">
+        <div class="qa-icon">💸</div>
+        <div class="qa-label">Withdraw</div>
+      </div>
+      <div class="quick-action" onclick="navigateTo('expenses')">
+        <div class="qa-icon">📄</div>
+        <div class="qa-label">Expense</div>
+      </div>
+      <div class="quick-action" onclick="navigateTo('cashbook')">
+        <div class="qa-icon">📒</div>
+        <div class="qa-label">Cash Book</div>
+      </div>
+      <div class="quick-action" onclick="navigateTo('reports')">
+        <div class="qa-icon">📊</div>
+        <div class="qa-label">Reports</div>
+      </div>
+    </div>
+
+    <!-- Stats Grid -->
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-icon">💎</div>
+        <div class="stat-label">Total Deposit</div>
+        <div class="stat-value positive" id="totalDeposit">৳ 0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon">📊</div>
+        <div class="stat-label">Total Profit</div>
+        <div class="stat-value positive" id="totalProfit">৳ 0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon">⚠️</div>
+        <div class="stat-label">Penalty</div>
+        <div class="stat-value neutral" id="totalPenalty">৳ 0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon">📉</div>
+        <div class="stat-label">Loss + Expense</div>
+        <div class="stat-value negative" id="totalLossExpense">৳ 0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon">👤</div>
+        <div class="stat-label">Active Members</div>
+        <div class="stat-value neutral" id="activeMembers">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon">🏦</div>
+        <div class="stat-label">Active Investments</div>
+        <div class="stat-value neutral" id="activeInvestments">0</div>
+      </div>
+    </div>
+
+    <!-- Alerts -->
+    <div class="alerts-section">
+      <h3>⚠️ Alerts</h3>
+      <div class="alert-item">
+        <div class="alert-dot red"></div>
+        <div class="alert-text">Overdue Installments</div>
+        <div class="alert-count" id="overdueCount" style="color: var(--danger);">0</div>
+      </div>
+      <div class="alert-item">
+        <div class="alert-dot orange"></div>
+        <div class="alert-text">Upcoming (Next 3 Days)</div>
+        <div class="alert-count" id="upcomingCount" style="color: var(--warning);">0</div>
+      </div>
+      <div class="alert-item">
+        <div class="alert-dot yellow"></div>
+        <div class="alert-text">Late Monthly Deposits</div>
+        <div class="alert-count" id="lateDepositCount" style="color: #EAB308;">0</div>
+      </div>
+    </div>
+
+    <!-- Ownership Distribution -->
+    <div class="ownership-section">
+      <h3>📊 Ownership Distribution</h3>
+      <div id="ownershipChart"></div>
+      <div class="view-all" onclick="navigateTo('members')">View All Members →</div>
+    </div>
+  </div>
+
+  <!-- Bottom Navigation -->
+  <div class="bottom-nav">
+    <button class="nav-item active" onclick="navigateTo('dashboard')">
+      <span class="nav-icon">🏠</span>
+      <span>Home</span>
+    </button>
+    <button class="nav-item" onclick="navigateTo('members')">
+      <span class="nav-icon">👥</span>
+      <span>Members</span>
+    </button>
+    <button class="nav-item" onclick="navigateTo('reports')">
+      <span class="nav-icon">📊</span>
+      <span>Reports</span>
+    </button>
+    <button class="nav-item" onclick="navigateTo('settings')">
+      <span class="nav-icon">⚙️</span>
+      <span>Settings</span>
+    </button>
+  </div>
+</div>
+
+<!-- Loading Overlay -->
+<div class="loading-overlay" id="loadingOverlay">
+  <div class="spinner"></div>
+  <div class="loading-text">Loading...</div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<!-- Firebase SDK -->
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+  import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+  import { getDatabase, ref, get, set, onValue } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
+
+  const firebaseConfig = {
+    apiKey: "AIzaSyAXsZefzQRdjlEE0xb7m1u0uFdBWz_XPpY",
+    authDomain: "unity-capital-v3.firebaseapp.com",
+    databaseURL: "https://unity-capital-v3-default-rtdb.asia-southeast1.firebasedatabase.app",
+    projectId: "unity-capital-v3",
+    storageBucket: "unity-capital-v3.firebasestorage.app",
+    messagingSenderId: "580048346769",
+    appId: "1:580048346769:web:51bd1763f759a0db7ae930"
+  };
+
+  const app = initializeApp(firebaseConfig);
+  const auth = getAuth(app);
+  const db = getDatabase(app);
+  const provider = new GoogleAuthProvider();
+
+  // Global state
+  window.currentUser = null;
+  window.userRole = null;
+  window.userData = null;
+  window.db = db;
+  window.auth = auth;
+
+  // PIN state
+  let pinBuffer = "";
+  const ADMIN_EMAIL = "unitycapital2026@gmail.com";
+  const EDITOR_EMAIL = "mdmujammelhoqueladen@gmail.com";
+  const ADMIN_PIN = "9966";
+  const EDITOR_PIN = "9966";
+  const VIEWER_PIN = "1234";
+
+  // Splash
+  setTimeout(() => {
+    document.getElementById('splash').style.opacity = '0';
+    setTimeout(() => {
+      document.getElementById('splash').style.display = 'none';
+      checkAuthState();
+    }, 600);
+  }, 2000);
+
+  // Auth State
+  function checkAuthState() {
+    onAuthStateChanged(auth, async (user) => {
+      if (user) {
+        window.currentUser = user;
+        await determineRole(user.email);
+      } else {
+        showScreen('loginScreen');
+      }
+    });
+  }
+
+  async function determineRole(email) {
+    const settingsRef = ref(db, 'settings/roles');
+    const snapshot = await get(settingsRef);
+    const roles = snapshot.val() || {};
+
+    if (email === ADMIN_EMAIL || (roles.admin && roles.admin.includes(email))) {
+      window.userRole = 'admin';
+      showPinScreen(user.displayName || 'Admin');
+    } else if (email === EDITOR_EMAIL || (roles.editor && roles.editor.includes(email))) {
+      window.userRole = 'editor';
+      showPinScreen(user.displayName || 'Editor');
+    } else if (roles.viewer && roles.viewer.includes(email)) {
+      window.userRole = 'viewer';
+      showPinScreen(user.displayName || 'Viewer');
+    } else {
+      // Add to pending
+      const pending = roles.pending || [];
+      if (!pending.includes(email)) {
+        pending.push(email);
+        await set(ref(db, 'settings/roles/pending'), pending);
+      }
+      showScreen('pendingScreen');
+    }
+  }
+
+  function showPinScreen(name) {
+    document.getElementById('pinUserName').textContent = `Welcome, ${name}`;
+    showScreen('pinScreen');
+  }
+
+  function showScreen(id) {
+    document.querySelectorAll('.auth-screen').forEach(s => s.classList.remove('active'));
+    document.getElementById('dashboard').classList.remove('active');
+    const el = document.getElementById(id);
+    if (el) el.classList.add('active');
+  }
+
+  // Google Sign In
+  window.signInWithGoogle = async function() {
+    showLoading(true);
+    try {
+      await signInWithPopup(auth, provider);
+    } catch (error) {
+      showToast(error.message, 'error');
+      showLoading(false);
+    }
+  };
+
+  // PIN Entry
+  window.enterPin = function(digit) {
+    if (pinBuffer.length < 4) {
+      pinBuffer += digit;
+      updatePinDots();
+      if (pinBuffer.length === 4) {
+        validatePin();
+      }
+    }
+  };
+
+  window.deletePin = function() {
+    pinBuffer = pinBuffer.slice(0, -1);
+    updatePinDots();
+    document.getElementById('pinError').textContent = '';
+  };
+
+  function updatePinDots() {
+    const dots = document.querySelectorAll('#pinDots .pin-dot');
+    dots.forEach((dot, i) => {
+      dot.classList.toggle('filled', i < pinBuffer.length);
+    });
+  }
+
+  function validatePin() {
+    let correctPin = '';
+    if (window.userRole === 'admin') correctPin = ADMIN_PIN;
+    else if (window.userRole === 'editor') correctPin = EDITOR_PIN;
+    else if (window.userRole === 'viewer') correctPin = VIEWER_PIN;
+
+    if (pinBuffer === correctPin) {
+      pinBuffer = '';
+      updatePinDots();
+      loadDashboard();
+    } else {
+      document.getElementById('pinError').textContent = 'Incorrect PIN. Try again.';
+      pinBuffer = '';
+      setTimeout(updatePinDots, 200);
+    }
+  }
+
+  // Load Dashboard
+  async function loadDashboard() {
+    showLoading(true);
+    document.getElementById('dashboard').classList.add('active');
+    document.querySelectorAll('.auth-screen').forEach(s => s.classList.remove('active'));
+
+    // Update header
+    const roleEl = document.getElementById('headerRole');
+    roleEl.textContent = window.userRole;
+    roleEl.className = 'role-badge role-' + window.userRole;
+
+    if (window.currentUser.photoURL) {
+      document.getElementById('headerAvatar').src = window.currentUser.photoURL;
+      document.getElementById('headerAvatar').style.display = 'block';
+    }
+
+    // Hide quick actions for viewer
+    if (window.userRole === 'viewer') {
+      document.getElementById('quickActions').style.display = 'none';
+    }
+
+    // Load data
+    await loadDashboardData();
+    showLoading(false);
+    showToast(`Welcome, ${window.currentUser.displayName || window.userRole}!`, 'success');
+  }
+
+  async function loadDashboardData() {
+    // Members
+    const membersSnap = await get(ref(db, 'members'));
+    const members = membersSnap.val() || {};
+    const activeMembers = Object.values(members).filter(m => m.status === 'active');
+    document.getElementById('activeMembers').textContent = activeMembers.length;
+
+    // Calculate totals
+    let totalDeposit = 0, totalPenalty = 0, totalProfit = 0, totalLoss = 0, totalWithdrawal = 0;
+    let totalCapital = 0;
+
+    activeMembers.forEach(m => {
+      totalDeposit += m.totalCapitalDeposit || 0;
+      totalPenalty += m.totalPenaltyPaid || 0;
+      totalProfit += m.totalProfit || 0;
+      totalLoss += m.totalLoss || 0;
+      totalWithdrawal += m.totalWithdrawal || 0;
+      totalCapital += m.totalCapitalDeposit || 0;
+    });
+
+    // Cash Book
+    const cashSnap = await get(ref(db, 'cashBook'));
+    const cashData = cashSnap.val() || { currentBalance: 0 };
+    const cashOnHand = cashData.currentBalance || 0;
+
+    // Investments
+    const invSnap = await get(ref(db, 'investments'));
+    const investments = invSnap.val() || {};
+    const activeInv = Object.values(investments).filter(i => i.status === 'RUNNING');
+    let investedAmount = 0;
+    activeInv.forEach(i => investedAmount += i.totalCost || 0);
+    document.getElementById('activeInvestments').textContent = activeInv.length;
+
+    // Expenses
+    const expSnap = await get(ref(db, 'expenses'));
+    const expenses = expSnap.val() || {};
+    let totalExpense = 0;
+    Object.values(expenses).forEach(e => totalExpense += e.amount || 0);
+
+    // Total Assets = Deposit + Penalty + Profit - Loss - Expense
+    const totalAssets = totalDeposit + totalPenalty + totalProfit - totalLoss - totalExpense;
+
+    document.getElementById('totalAssets').textContent = formatCurrency(totalAssets);
+    document.getElementById('cashOnHand').textContent = formatCurrency(cashOnHand);
+    document.getElementById('investedAmount').textContent = formatCurrency(investedAmount);
+    document.getElementById('totalDeposit').textContent = formatCurrency(totalDeposit);
+    document.getElementById('totalProfit').textContent = formatCurrency(totalProfit);
+    document.getElementById('totalPenalty').textContent = formatCurrency(totalPenalty);
+    document.getElementById('totalLossExpense').textContent = formatCurrency(totalLoss + totalExpense);
+
+    // Ownership Chart
+    renderOwnershipChart(activeMembers, totalCapital);
+
+    // Alerts
+    await loadAlerts();
+  }
+
+  function renderOwnershipChart(members, totalCapital) {
+    const chart = document.getElementById('ownershipChart');
+    chart.innerHTML = '';
+
+    const colors = ['#C9A961', '#2E8B57', '#3B82F6', '#F59E0B', '#EF4444', '#8B5CF6', '#EC4899', '#10B981'];
+
+    members.sort((a, b) => (b.totalCapitalDeposit || 0) - (a.totalCapitalDeposit || 0));
+    const topMembers = members.slice(0, 5);
+
+    topMembers.forEach((m, i) => {
+      const pct = totalCapital > 0 ? ((m.totalCapitalDeposit || 0) / totalCapital * 100).toFixed(2) : 0;
+      const bar = document.createElement('div');
+      bar.className = 'ownership-bar';
+      bar.innerHTML = `
+        <div class="bar-name">${m.name}</div>
+        <div class="bar-track"><div class="bar-fill" style="width: ${pct}%; background: ${colors[i % colors.length]};"></div></div>
+        <div class="bar-pct">${pct}%</div>
+      `;
+      chart.appendChild(bar);
+    });
+  }
+
+  async function loadAlerts() {
+    // Overdue installments
+    const paymentsSnap = await get(ref(db, 'installmentPayments'));
+    const payments = paymentsSnap.val() || {};
+    const today = new Date().toISOString().split('T')[0];
+    let overdue = 0, upcoming = 0;
+
+    Object.values(payments).forEach(p => {
+      if (p.status === 'PAID') return;
+      if (p.dueDate < today) overdue++;
+      else if (p.dueDate <= addDays(today, 3)) upcoming++;
+    });
+
+    document.getElementById('overdueCount').textContent = overdue;
+    document.getElementById('upcomingCount').textContent = upcoming;
+
+    // Late deposits (this month, after 10th)
+    const monthKey = getCurrentMonthKey();
+    const monthlySnap = await get(ref(db, `monthlyDeposits/${monthKey}`));
+    const monthly = monthlySnap.val() || {};
+    let late = 0;
+    const day = new Date().getDate();
+
+    if (day > 10) {
+      Object.values(monthly).forEach(m => {
+        if (m.status === 'PENDING') late++;
+      });
+    }
+    document.getElementById('lateDepositCount').textContent = late;
+  }
+
+  // Utilities
+  function formatCurrency(amount) {
+    return '৳ ' + amount.toLocaleString('en-BD');
+  }
+
+  function addDays(dateStr, days) {
+    const d = new Date(dateStr);
+    d.setDate(d.getDate() + days);
+    return d.toISOString().split('T')[0];
+  }
+
+  function getCurrentMonthKey() {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+  }
+
+  function showLoading(show) {
+    document.getElementById('loadingOverlay').classList.toggle('active', show);
+  }
+
+  function showToast(message, type = 'success') {
+    const toast = document.getElementById('toast');
+    toast.textContent = message;
+    toast.className = 'toast ' + type;
+    toast.classList.add('show');
+    setTimeout(() => toast.classList.remove('show'), 3000);
+  }
+
+  // Navigation
+  window.navigateTo = function(page) {
+    const pages = {
+      'dashboard': 'index.html',
+      'deposits': 'deposits.html',
+      'sales': 'sales.html',
+      'investments': 'investments.html',
+      'members': 'members.html',
+      'cashbook': 'cashbook.html',
+      'expenses': 'expenses.html',
+      'withdrawals': 'withdrawals.html',
+      'reports': 'reports.html',
+      'settings': 'settings.html'
+    };
+    if (pages[page]) {
+      window.location.href = pages[page];
+    }
+  };
+
+  // Sign Out
+  window.signOut = async function() {
+    showLoading(true);
+    await signOut(auth);
+    window.currentUser = null;
+    window.userRole = null;
+    pinBuffer = '';
+    updatePinDots();
+    document.getElementById('dashboard').classList.remove('active');
+    showScreen('loginScreen');
+    showLoading(false);
+    showToast('Signed out successfully', 'success');
+  };
+
+  // Initialize settings if not exists
+  async function initSettings() {
+    const settingsRef = ref(db, 'settings');
+    const snap = await get(settingsRef);
+    if (!snap.exists()) {
+      await set(settingsRef, {
+        orgName: "Unity Capital",
+        startDate: "2026-06-01",
+        fiscalYearStart: "06-01",
+        currentYear: "2026-2027",
+        currency: "৳",
+        viewerPIN: "1234",
+        editorPIN: "9966",
+        roles: {
+          admin: ["unitycapital2026@gmail.com"],
+          editor: ["mdmujammelhoqueladen@gmail.com"],
+          viewer: [],
+          pending: []
+        }
+      });
+    }
+  }
+  initSettings();
+</script>
+</body>
+</html>

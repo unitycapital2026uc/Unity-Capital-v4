@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Settings - Unity Capital</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#1B2E5C">
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+  :root {
+    --navy: #1B2E5C; --gold: #C9A961; --green: #2E8B57;
+    --dark-bg: #0F1729; --card-bg: #1A2544; --border: #2C3E6B;
+    --text: #F8FAFC; --text-muted: #94A3B8;
+    --danger: #EF4444; --warning: #F59E0B; --info: #3B82F6;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: 'Inter', sans-serif; background: var(--dark-bg); color: var(--text); min-height: 100vh; }
+  .app-header { background: var(--card-bg); border-bottom: 1px solid var(--border); padding: 12px 16px; display: flex; align-items: center; gap: 12px; position: sticky; top: 0; z-index: 100; }
+  .back-btn { width: 36px; height: 36px; border-radius: 10px; border: 1px solid var(--border); background: var(--dark-bg); color: var(--gold); font-size: 18px; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+  .app-header h1 { font-size: 18px; color: var(--gold); flex: 1; }
+  .content { padding: 16px; padding-bottom: 90px; }
+  .settings-card { background: var(--card-bg); border: 1px solid var(--border); border-radius: 16px; padding: 16px; margin-bottom: 12px; }
+  .settings-card h3 { font-size: 14px; color: var(--gold); margin-bottom: 12px; text-transform: uppercase; letter-spacing: 1px; }
+  .setting-item { display: flex; align-items: center; justify-content: space-between; padding: 12px 0; border-bottom: 1px solid var(--border); }
+  .setting-item:last-child { border-bottom: none; }
+  .setting-label { font-size: 14px; }
+  .setting-value { font-size: 13px; color: var(--text-muted); }
+  .setting-btn {
+    padding: 8px 16px; border-radius: 10px;
+    background: var(--navy); border: 1px solid var(--gold);
+    color: var(--gold); font-size: 12px; font-weight: 600;
+    cursor: pointer; font-family: inherit;
+  }
+  .danger-btn {
+    background: rgba(239,68,68,0.1); border-color: var(--danger); color: var(--danger);
+  }
+  .bottom-nav { position: fixed; bottom: 0; left: 0; right: 0; background: var(--card-bg); border-top: 1px solid var(--border); display: flex; justify-content: space-around; padding: 8px 0 20px; z-index: 100; }
+  .nav-item { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 4px 12px; color: var(--text-muted); font-size: 10px; cursor: pointer; transition: all 0.2s; border: none; background: none; font-family: inherit; }
+  .nav-item .nav-icon { font-size: 20px; }
+  .nav-item.active { color: var(--gold); }
+  .user-card { display: flex; align-items: center; gap: 16px; margin-bottom: 16px; }
+  .user-avatar { width: 60px; height: 60px; border-radius: 50%; border: 2px solid var(--gold); background: var(--navy); display: flex; align-items: center; justify-content: center; font-size: 24px; color: var(--gold); }
+  .user-info h2 { font-size: 18px; }
+  .user-info p { font-size: 13px; color: var(--text-muted); margin-top: 4px; }
+  .role-badge { display: inline-block; padding: 3px 12px; border-radius: 20px; font-size: 10px; font-weight: 700; text-transform: uppercase; margin-top: 6px; }
+  .role-admin { background: rgba(239,68,68,0.15); color: var(--danger); }
+  .role-editor { background: rgba(245,158,11,0.15); color: var(--warning); }
+  .role-viewer { background: rgba(59,130,246,0.15); color: var(--info); }
+  .toast { position: fixed; top: 20px; left: 50%; transform: translateX(-50%) translateY(-100px); background: var(--card-bg); border: 1px solid var(--gold); border-radius: 12px; padding: 12px 24px; font-size: 14px; z-index: 10000; transition: transform 0.3s ease; }
+  .toast.show { transform: translateX(-50%) translateY(0); }
+</style>
+</head>
+<body>
+<div class="app-header">
+  <button class="back-btn" onclick="goBack()">←</button>
+  <img src="icon-192.png" style="width:28px;height:28px;border-radius:8px;border:1px solid var(--gold);object-fit:cover;margin-right:8px;"><h1>Settings</h1>
+</div>
+<div class="content">
+  <div class="user-card" id="userCard">
+    <div class="user-avatar" id="userAvatar">👤</div>
+    <div class="user-info">
+      <h2 id="userName">Loading...</h2>
+      <p id="userEmail">...</p>
+      <span class="role-badge" id="userRole">...</span>
+    </div>
+  </div>
+
+  <div class="settings-card">
+    <h3>⚙️ General</h3>
+    <div class="setting-item">
+      <span class="setting-label">Organization</span>
+      <span class="setting-value">Unity Capital</span>
+    </div>
+    <div class="setting-item">
+      <span class="setting-label">Financial Year</span>
+      <span class="setting-value">June - May</span>
+    </div>
+    <div class="setting-item">
+      <span class="setting-label">Currency</span>
+      <span class="setting-value">৳ BDT</span>
+    </div>
+  </div>
+
+  <div class="settings-card" id="adminSettings" style="display:none;">
+    <h3>🔒 Admin Panel</h3>
+    <div class="setting-item">
+      <span class="setting-label">Approve Viewers</span>
+      <button class="setting-btn" onclick="showComingSoon()">Manage</button>
+    </div>
+    <div class="setting-item">
+      <span class="setting-label">Add Editors</span>
+      <button class="setting-btn" onclick="showComingSoon()">Manage</button>
+    </div>
+    <div class="setting-item">
+      <span class="setting-label">Close Financial Year</span>
+      <button class="setting-btn" onclick="showComingSoon()">Close Year</button>
+    </div>
+    <div class="setting-item">
+      <span class="setting-label">Backup & Restore</span>
+      <button class="setting-btn" onclick="showComingSoon()">Backup</button>
+    </div>
+  </div>
+
+  <div class="settings-card">
+    <h3>📱 App</h3>
+    <div class="setting-item">
+      <span class="setting-label">Version</span>
+      <span class="setting-value">1.0.0</span>
+    </div>
+    <div class="setting-item">
+      <span class="setting-label">About</span>
+      <button class="setting-btn" onclick="showComingSoon()">View</button>
+    </div>
+  </div>
+
+  <div class="settings-card">
+    <h3>🚪 Account</h3>
+    <div class="setting-item">
+      <span class="setting-label">Sign Out</span>
+      <button class="setting-btn danger-btn" onclick="signOut()">Sign Out</button>
+    </div>
+  </div>
+</div>
+<div class="bottom-nav">
+  <button class="nav-item" onclick="goTo('index.html')"><span class="nav-icon">🏠</span><span>Home</span></button>
+  <button class="nav-item" onclick="goTo('members.html')"><span class="nav-icon">👥</span><span>Members</span></button>
+  <button class="nav-item" onclick="goTo('reports.html')"><span class="nav-icon">📊</span><span>Reports</span></button>
+  <button class="nav-item active" onclick="goTo('settings.html')"><span class="nav-icon">⚙️</span><span>Settings</span></button>
+</div>
+<div class="toast" id="toast"></div>
+
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+  import { getAuth, onAuthStateChanged, signOut as firebaseSignOut } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+  import { getDatabase, ref, get } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
+
+  const firebaseConfig = {
+    apiKey: "AIzaSyAXsZefzQRdjlEE0xb7m1u0uFdBWz_XPpY",
+    authDomain: "unity-capital-v3.firebaseapp.com",
+    databaseURL: "https://unity-capital-v3-default-rtdb.asia-southeast1.firebasedatabase.app",
+    projectId: "unity-capital-v3",
+    storageBucket: "unity-capital-v3.firebasestorage.app",
+    messagingSenderId: "580048346769",
+    appId: "1:580048346769:web:51bd1763f759a0db7ae930"
+  };
+
+  const app = initializeApp(firebaseConfig);
+  const auth = getAuth(app);
+  const db = getDatabase(app);
+
+  onAuthStateChanged(auth, async (user) => {
+    if (!user) { window.location.href = 'index.html'; return; }
+    document.getElementById('userName').textContent = user.displayName || 'User';
+    document.getElementById('userEmail').textContent = user.email;
+    if (user.photoURL) {
+      document.getElementById('userAvatar').innerHTML = `<img src="${user.photoURL}" style="width:100%;height:100%;border-radius:50%;object-fit:cover;">`;
+    }
+
+    const settingsSnap = await get(ref(db, 'settings/roles'));
+    const roles = settingsSnap.val() || {};
+    let role = 'viewer';
+    if (roles.admin && roles.admin.includes(user.email)) role = 'admin';
+    else if (roles.editor && roles.editor.includes(user.email)) role = 'editor';
+
+    const roleEl = document.getElementById('userRole');
+    roleEl.textContent = role;
+    roleEl.className = 'role-badge role-' + role;
+
+    if (role === 'admin') {
+      document.getElementById('adminSettings').style.display = 'block';
+    }
+  });
+
+  window.goBack = function() { window.location.href = 'index.html'; };
+  window.goTo = function(url) { window.location.href = url; };
+  window.signOut = async function() {
+    await firebaseSignOut(auth);
+    window.location.href = 'index.html';
+  };
+  window.showComingSoon = function() {
+    const t = document.getElementById('toast');
+    t.textContent = 'Coming soon!'; t.className = 'toast'; t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 3000);
+  };
+</script>
+</body>
+</html>

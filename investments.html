@@ -1,0 +1,512 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Investments - Unity Capital</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#1B2E5C">
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+  :root {
+    --navy: #1B2E5C; --gold: #C9A961; --green: #2E8B57;
+    --dark-bg: #0F1729; --card-bg: #1A2544; --border: #2C3E6B;
+    --text: #F8FAFC; --text-muted: #94A3B8;
+    --danger: #EF4444; --warning: #F59E0B; --info: #3B82F6;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body { font-family: 'Inter', sans-serif; background: var(--dark-bg); color: var(--text); min-height: 100vh; }
+
+  .app-header { background: var(--card-bg); border-bottom: 1px solid var(--border); padding: 12px 16px; display: flex; align-items: center; gap: 12px; position: sticky; top: 0; z-index: 100; }
+  .back-btn { width: 36px; height: 36px; border-radius: 10px; border: 1px solid var(--border); background: var(--dark-bg); color: var(--gold); font-size: 18px; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+  .app-header h1 { font-size: 18px; color: var(--gold); flex: 1; }
+  .add-btn { width: 36px; height: 36px; border-radius: 10px; background: linear-gradient(135deg, var(--navy), #2a4a8a); border: 1px solid var(--gold); color: var(--gold); font-size: 20px; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+
+  .content { padding: 16px; padding-bottom: 90px; }
+
+  .tabs { display: flex; gap: 8px; margin-bottom: 16px; }
+  .tab { flex: 1; padding: 10px; background: var(--card-bg); border: 1px solid var(--border); border-radius: 12px; color: var(--text-muted); font-size: 13px; font-weight: 600; text-align: center; cursor: pointer; transition: all 0.2s; font-family: inherit; }
+  .tab.active { background: var(--navy); border-color: var(--gold); color: var(--gold); }
+
+  .summary-bar { background: var(--card-bg); border: 1px solid var(--border); border-radius: 12px; padding: 16px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 16px; }
+  .summary-item { text-align: center; }
+  .summary-item .sum-label { font-size: 10px; color: var(--text-muted); text-transform: uppercase; }
+  .summary-item .sum-value { font-size: 18px; font-weight: 700; margin-top: 4px; }
+  .sum-value.green { color: var(--green); }
+  .sum-value.gold { color: var(--gold); }
+  .sum-value.red { color: var(--danger); }
+
+  .invest-card { background: var(--card-bg); border: 1px solid var(--border); border-radius: 16px; padding: 16px; margin-bottom: 12px; cursor: pointer; transition: all 0.2s; }
+  .invest-card:hover { border-color: var(--gold); transform: translateY(-2px); }
+  .invest-card .invest-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+  .invest-card .invest-title { font-size: 15px; font-weight: 600; }
+  .invest-card .invest-type { font-size: 11px; color: var(--text-muted); background: var(--dark-bg); padding: 3px 10px; border-radius: 10px; }
+  .invest-card .invest-details { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; font-size: 12px; color: var(--text-muted); border-top: 1px solid var(--border); padding-top: 10px; margin-top: 10px; }
+  .invest-card .invest-detail { display: flex; flex-direction: column; }
+  .invest-card .invest-detail span:first-child { font-size: 10px; text-transform: uppercase; margin-bottom: 2px; }
+  .invest-card .invest-detail strong { color: var(--gold); font-size: 14px; }
+  .invest-status { padding: 3px 10px; border-radius: 20px; font-size: 10px; font-weight: 700; }
+  .status-running { background: rgba(59,130,246,0.15); color: var(--info); }
+  .status-closed { background: rgba(46,139,87,0.15); color: var(--green); }
+  .status-loss { background: rgba(239,68,68,0.15); color: var(--danger); }
+
+  .bottom-nav { position: fixed; bottom: 0; left: 0; right: 0; background: var(--card-bg); border-top: 1px solid var(--border); display: flex; justify-content: space-around; padding: 8px 0 20px; z-index: 100; }
+  .nav-item { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 4px 12px; color: var(--text-muted); font-size: 10px; cursor: pointer; transition: all 0.2s; border: none; background: none; font-family: inherit; }
+  .nav-item .nav-icon { font-size: 20px; }
+  .nav-item.active { color: var(--gold); }
+
+  .loading-overlay { position: fixed; inset: 0; background: rgba(15,23,41,0.9); display: none; align-items: center; justify-content: center; z-index: 9998; flex-direction: column; gap: 16px; }
+  .loading-overlay.active { display: flex; }
+  .spinner { width: 40px; height: 40px; border: 3px solid var(--border); border-top-color: var(--gold); border-radius: 50%; animation: spin 0.8s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .toast { position: fixed; top: 20px; left: 50%; transform: translateX(-50%) translateY(-100px); background: var(--card-bg); border: 1px solid var(--gold); border-radius: 12px; padding: 12px 24px; font-size: 14px; z-index: 10000; transition: transform 0.3s ease; box-shadow: 0 10px 40px rgba(0,0,0,0.3); }
+  .toast.show { transform: translateX(-50%) translateY(0); }
+  .toast.error { border-color: var(--danger); color: var(--danger); }
+  .toast.success { border-color: var(--green); color: var(--green); }
+
+  .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.7); display: none; align-items: center; justify-content: center; z-index: 200; padding: 20px; }
+  .modal-overlay.active { display: flex; }
+  .modal { background: var(--card-bg); border: 1px solid var(--border); border-radius: 20px; width: 100%; max-width: 400px; max-height: 90vh; overflow-y: auto; }
+  .modal-header { padding: 20px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; }
+  .modal-header h3 { color: var(--gold); font-size: 18px; }
+  .modal-close { width: 32px; height: 32px; border-radius: 8px; border: 1px solid var(--border); background: var(--dark-bg); color: var(--text-muted); cursor: pointer; font-size: 18px; }
+  .modal-body { padding: 20px; }
+  .form-group { margin-bottom: 16px; }
+  .form-group label { display: block; font-size: 12px; color: var(--text-muted); margin-bottom: 6px; text-transform: uppercase; letter-spacing: 1px; }
+  .form-group input, .form-group select {
+    width: 100%; padding: 12px 16px;
+    background: var(--dark-bg); border: 1px solid var(--border);
+    border-radius: 12px; color: var(--text); font-size: 14px; font-family: inherit;
+    outline: none; transition: all 0.2s;
+  }
+  .form-group input:focus, .form-group select:focus { border-color: var(--gold); }
+  .form-group input::placeholder { color: var(--text-muted); }
+  .btn-submit { width: 100%; padding: 14px; background: linear-gradient(135deg, var(--navy), #2a4a8a); border: 1px solid var(--gold); border-radius: 12px; color: var(--gold); font-size: 15px; font-weight: 600; font-family: inherit; cursor: pointer; transition: all 0.2s; }
+  .btn-submit:hover { transform: translateY(-2px); box-shadow: 0 8px 25px rgba(201,169,97,0.2); }
+  .btn-secondary { width: 100%; padding: 14px; background: var(--dark-bg); border: 1px solid var(--border); border-radius: 12px; color: var(--text); font-size: 15px; font-weight: 600; font-family: inherit; cursor: pointer; margin-top: 10px; }
+  .btn-secondary:hover { border-color: var(--gold); color: var(--gold); }
+
+  .profit-share { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+</style>
+</head>
+<body>
+
+<div class="app-header">
+  <button class="back-btn" onclick="goBack()">←</button>
+  <img src="icon-192.png" style="width:28px;height:28px;border-radius:8px;border:1px solid var(--gold);object-fit:cover;margin-right:8px;"><h1>Investments</h1>
+  <button class="add-btn" id="addInvestBtn" onclick="openInvestModal()">+</button>
+</div>
+
+<div class="content">
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('running')">Running</button>
+    <button class="tab" onclick="switchTab('closed')">Closed</button>
+    <button class="tab" onclick="switchTab('all')">All</button>
+  </div>
+
+  <div class="summary-bar">
+    <div class="summary-item">
+      <div class="sum-label">Total Invested</div>
+      <div class="sum-value gold" id="sumInvested">৳0</div>
+    </div>
+    <div class="summary-item">
+      <div class="sum-label">Total Profit</div>
+      <div class="sum-value green" id="sumProfit">৳0</div>
+    </div>
+    <div class="summary-item">
+      <div class="sum-label">Total Loss</div>
+      <div class="sum-value red" id="sumLoss">৳0</div>
+    </div>
+  </div>
+
+  <div id="investList"></div>
+</div>
+
+<!-- Bottom Nav -->
+<div class="bottom-nav">
+  <button class="nav-item" onclick="goTo('index.html')"><span class="nav-icon">🏠</span><span>Home</span></button>
+  <button class="nav-item" onclick="goTo('members.html')"><span class="nav-icon">👥</span><span>Members</span></button>
+  <button class="nav-item" onclick="goTo('reports.html')"><span class="nav-icon">📊</span><span>Reports</span></button>
+  <button class="nav-item" onclick="goTo('settings.html')"><span class="nav-icon">⚙️</span><span>Settings</span></button>
+</div>
+
+<!-- Add Investment Modal -->
+<div class="modal-overlay" id="investModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>New Investment</h3>
+      <button class="modal-close" onclick="closeInvestModal()">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label>Investment Title</label>
+        <input type="text" id="invTitle" placeholder="e.g. Cow Purchase - Eid 2026">
+      </div>
+      <div class="form-group">
+        <label>Type</label>
+        <select id="invType">
+          <option value="Cattle">Cattle</option>
+          <option value="Business">Business</option>
+          <option value="Property">Property</option>
+          <option value="Other">Other</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Partner Name</label>
+        <input type="text" id="invPartner" placeholder="Partner name">
+      </div>
+      <div class="form-group">
+        <label>Buy Cost (৳)</label>
+        <input type="number" id="invBuyCost" placeholder="50000">
+      </div>
+      <div class="form-group">
+        <label>Extra Cost (৳)</label>
+        <input type="number" id="invExtraCost" placeholder="5000" value="0">
+      </div>
+      <div class="form-group">
+        <label>UC Profit %</label>
+        <input type="number" id="invUCProfit" placeholder="60" value="60">
+      </div>
+      <div class="form-group">
+        <label>Partner Profit %</label>
+        <input type="number" id="invPartnerProfit" placeholder="40" value="40">
+      </div>
+      <div class="form-group">
+        <label>UC Loss %</label>
+        <input type="number" id="invUCLoss" placeholder="30" value="30">
+      </div>
+      <div class="form-group">
+        <label>Partner Loss %</label>
+        <input type="number" id="invPartnerLoss" placeholder="70" value="70">
+      </div>
+      <button class="btn-submit" onclick="submitInvestment()">Create Investment</button>
+    </div>
+  </div>
+</div>
+
+<!-- Close Investment Modal -->
+<div class="modal-overlay" id="closeModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>Close Investment</h3>
+      <button class="modal-close" onclick="closeCloseModal()">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label>Sale Amount (৳)</label>
+        <input type="number" id="closeSaleAmount" placeholder="Enter sale amount">
+      </div>
+      <div class="form-group">
+        <label>Sale Date</label>
+        <input type="date" id="closeDate">
+      </div>
+      <button class="btn-submit" onclick="submitClose()">Close Investment</button>
+      <button class="btn-secondary" onclick="closeCloseModal()">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<div class="loading-overlay" id="loadingOverlay">
+  <div class="spinner"></div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+  import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+  import { getDatabase, ref, get, set, update } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
+
+  const firebaseConfig = {
+    apiKey: "AIzaSyAXsZefzQRdjlEE0xb7m1u0uFdBWz_XPpY",
+    authDomain: "unity-capital-v3.firebaseapp.com",
+    databaseURL: "https://unity-capital-v3-default-rtdb.asia-southeast1.firebasedatabase.app",
+    projectId: "unity-capital-v3",
+    storageBucket: "unity-capital-v3.firebasestorage.app",
+    messagingSenderId: "580048346769",
+    appId: "1:580048346769:web:51bd1763f759a0db7ae930"
+  };
+
+  const app = initializeApp(firebaseConfig);
+  const auth = getAuth(app);
+  const db = getDatabase(app);
+
+  let currentUser = null;
+  let userRole = null;
+  let currentTab = 'running';
+  let allInvestments = [];
+  let selectedInvestId = null;
+
+  onAuthStateChanged(auth, async (user) => {
+    if (!user) { window.location.href = 'index.html'; return; }
+    currentUser = user;
+    await checkRole(user.email);
+    document.getElementById('closeDate').value = new Date().toISOString().split('T')[0];
+    loadInvestments();
+  });
+
+  async function checkRole(email) {
+    const settingsSnap = await get(ref(db, 'settings/roles'));
+    const roles = settingsSnap.val() || {};
+    if (roles.admin && roles.admin.includes(email)) userRole = 'admin';
+    else if (roles.editor && roles.editor.includes(email)) userRole = 'editor';
+    else if (roles.viewer && roles.viewer.includes(email)) userRole = 'viewer';
+    else { window.location.href = 'index.html'; }
+
+    if (userRole === 'viewer') {
+      document.getElementById('addInvestBtn').style.display = 'none';
+    }
+  }
+
+  async function loadInvestments() {
+    showLoading(true);
+    const snap = await get(ref(db, 'investments'));
+    const data = snap.val() || {};
+    allInvestments = Object.entries(data).map(([id, i]) => ({ ...i, id }));
+    renderInvestments();
+    showLoading(false);
+  }
+
+  function renderInvestments() {
+    const container = document.getElementById('investList');
+    container.innerHTML = '';
+
+    let filtered = allInvestments;
+    if (currentTab === 'running') filtered = allInvestments.filter(i => i.status === 'RUNNING');
+    else if (currentTab === 'closed') filtered = allInvestments.filter(i => i.status === 'CLOSED');
+
+    let totalInvested = 0, totalProfit = 0, totalLoss = 0;
+
+    filtered.forEach(inv => {
+      const totalCost = inv.totalCost || 0;
+      totalInvested += totalCost;
+
+      let profit = 0, loss = 0;
+      if (inv.status === 'CLOSED') {
+        const saleAmount = inv.saleAmount || 0;
+        if (saleAmount > totalCost) profit = saleAmount - totalCost;
+        else loss = totalCost - saleAmount;
+        totalProfit += profit;
+        totalLoss += loss;
+      }
+
+      const statusClass = inv.status === 'RUNNING' ? 'status-running' : profit > 0 ? 'status-closed' : 'status-loss';
+      const statusText = inv.status === 'RUNNING' ? 'RUNNING' : profit > 0 ? 'PROFIT' : 'LOSS';
+
+      const card = document.createElement('div');
+      card.className = 'invest-card';
+      if (userRole !== 'viewer') {
+        card.onclick = () => inv.status === 'RUNNING' ? openCloseModal(inv.id) : viewInvestment(inv.id);
+      }
+
+      card.innerHTML = `
+        <div class="invest-header">
+          <div>
+            <div class="invest-title">${inv.title}</div>
+            <div style="font-size:12px;color:var(--text-muted);margin-top:2px;">${inv.partnerName} • ${inv.type}</div>
+          </div>
+          <div class="invest-status ${statusClass}">${statusText}</div>
+        </div>
+        <div class="invest-details">
+          <div class="invest-detail">
+            <span>Total Cost</span>
+            <strong>৳${totalCost.toLocaleString()}</strong>
+          </div>
+          <div class="invest-detail">
+            <span>UC Share</span>
+            <strong>${inv.ucProfitPercent || 60}%</strong>
+          </div>
+          ${inv.status === 'CLOSED' ? `
+          <div class="invest-detail">
+            <span>Sale Amount</span>
+            <strong>৳${(inv.saleAmount || 0).toLocaleString()}</strong>
+          </div>
+          <div class="invest-detail">
+            <span>${profit > 0 ? 'Profit' : 'Loss'}</span>
+            <strong style="color:${profit > 0 ? 'var(--green)' : 'var(--danger)'}">৳${(profit > 0 ? profit : loss).toLocaleString()}</strong>
+          </div>
+          ` : `
+          <div class="invest-detail">
+            <span>Started</span>
+            <strong>${inv.startDate || '-'}</strong>
+          </div>
+          <div class="invest-detail">
+            <span>Partner</span>
+            <strong>${inv.partnerProfitPercent || 40}%</strong>
+          </div>
+          `}
+        </div>
+      `;
+      container.appendChild(card);
+    });
+
+    document.getElementById('sumInvested').textContent = '৳' + totalInvested.toLocaleString();
+    document.getElementById('sumProfit').textContent = '৳' + totalProfit.toLocaleString();
+    document.getElementById('sumLoss').textContent = '৳' + totalLoss.toLocaleString();
+  }
+
+  window.switchTab = function(tab) {
+    currentTab = tab;
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    event.target.classList.add('active');
+    renderInvestments();
+  };
+
+  window.openInvestModal = function() {
+    if (userRole === 'viewer') { showToast('Viewers cannot add investments', 'error'); return; }
+    document.getElementById('investModal').classList.add('active');
+  };
+  window.closeInvestModal = function() {
+    document.getElementById('investModal').classList.remove('active');
+  };
+
+  window.submitInvestment = async function() {
+    const title = document.getElementById('invTitle').value.trim();
+    const type = document.getElementById('invType').value;
+    const partner = document.getElementById('invPartner').value.trim();
+    const buyCost = parseFloat(document.getElementById('invBuyCost').value) || 0;
+    const extraCost = parseFloat(document.getElementById('invExtraCost').value) || 0;
+    const ucProfit = parseFloat(document.getElementById('invUCProfit').value) || 60;
+    const partnerProfit = parseFloat(document.getElementById('invPartnerProfit').value) || 40;
+    const ucLoss = parseFloat(document.getElementById('invUCLoss').value) || 30;
+    const partnerLoss = parseFloat(document.getElementById('invPartnerLoss').value) || 70;
+
+    if (!title || buyCost <= 0) { showToast('Please fill required fields', 'error'); return; }
+
+    showLoading(true);
+
+    const invSnap = await get(ref(db, 'investments'));
+    const invCount = Object.keys(invSnap.val() || {}).length + 1;
+    const invId = `INV-${new Date().getFullYear()}-${String(invCount).padStart(6, '0')}`;
+
+    await set(ref(db, `investments/${invId}`), {
+      invId, title, type, partnerName: partner, partnerPhone: '',
+      isMember: false, memberId: null,
+      buyCost, extraCost, totalCost: buyCost + extraCost,
+      ucProfitPercent: ucProfit, partnerProfitPercent: partnerProfit,
+      ucLossPercent: ucLoss, partnerLossPercent: partnerLoss,
+      saleAmount: 0, status: 'RUNNING',
+      startDate: new Date().toISOString().split('T')[0],
+      financialYear: '2026-2027'
+    });
+
+    // Deduct from cash book
+    const cashSnap = await get(ref(db, 'cashBook/currentBalance'));
+    const currentBalance = (cashSnap.val() || 0) - (buyCost + extraCost);
+    await set(ref(db, 'cashBook/currentBalance'), currentBalance);
+
+    const cbSnap = await get(ref(db, 'cashBook/entries'));
+    const cbCount = Object.keys(cbSnap.val() || {}).length + 1;
+    await set(ref(db, `cashBook/entries/CB-${String(cbCount).padStart(6, '0')}`), {
+      txId: invId, type: 'DEBIT', amount: buyCost + extraCost,
+      balance: currentBalance,
+      description: `Investment - ${title}`,
+      date: new Date().toISOString().split('T')[0]
+    });
+
+    closeInvestModal();
+    showToast('Investment created!', 'success');
+    loadInvestments();
+    showLoading(false);
+  };
+
+  window.openCloseModal = function(id) {
+    if (userRole === 'viewer') { showToast('Viewers cannot close investments', 'error'); return; }
+    selectedInvestId = id;
+    document.getElementById('closeModal').classList.add('active');
+  };
+  window.closeCloseModal = function() {
+    document.getElementById('closeModal').classList.remove('active');
+    selectedInvestId = null;
+  };
+
+  window.submitClose = async function() {
+    const saleAmount = parseFloat(document.getElementById('closeSaleAmount').value) || 0;
+    const date = document.getElementById('closeDate').value;
+
+    if (saleAmount <= 0 || !date) { showToast('Please fill all fields', 'error'); return; }
+
+    showLoading(true);
+    const inv = allInvestments.find(i => i.id === selectedInvestId);
+    if (!inv) { showLoading(false); return; }
+
+    const totalCost = inv.totalCost || 0;
+    const profit = saleAmount > totalCost ? saleAmount - totalCost : 0;
+    const loss = saleAmount < totalCost ? totalCost - saleAmount : 0;
+    const ucProfit = profit * (inv.ucProfitPercent || 60) / 100;
+    const ucLoss = loss * (inv.ucLossPercent || 30) / 100;
+
+    await update(ref(db, `investments/${selectedInvestId}`), {
+      saleAmount, status: 'CLOSED', closeDate: date
+    });
+
+    // Add sale amount to cash book
+    const cashSnap = await get(ref(db, 'cashBook/currentBalance'));
+    const currentBalance = (cashSnap.val() || 0) + saleAmount;
+    await set(ref(db, 'cashBook/currentBalance'), currentBalance);
+
+    const cbSnap = await get(ref(db, 'cashBook/entries'));
+    const cbCount = Object.keys(cbSnap.val() || {}).length + 1;
+    await set(ref(db, `cashBook/entries/CB-${String(cbCount).padStart(6, '0')}`), {
+      txId: selectedInvestId, type: 'CREDIT', amount: saleAmount,
+      balance: currentBalance,
+      description: `Investment Return - ${inv.title}`,
+      date
+    });
+
+    // Distribute profit to members if profit
+    if (ucProfit > 0) {
+      const membersSnap = await get(ref(db, 'members'));
+      const members = membersSnap.val() || {};
+      const activeMembers = Object.entries(members).filter(([_, m]) => m.status === 'active');
+      const totalCapital = activeMembers.reduce((sum, [_, m]) => sum + (m.totalCapitalDeposit || 0), 0);
+
+      const distId = `DIST-${new Date().getFullYear()}-${String(cbCount).padStart(6, '0')}`;
+      const distributions = {};
+
+      for (const [memberId, m] of activeMembers) {
+        const pct = totalCapital > 0 ? (m.totalCapitalDeposit || 0) / totalCapital : 0;
+        const amount = Math.round(ucProfit * pct);
+        if (amount > 0) {
+          distributions[memberId] = {
+            memberName: m.name,
+            ownershipPercent: parseFloat((pct * 100).toFixed(2)),
+            amount
+          };
+          // Update member profit
+          await update(ref(db, `members/${memberId}`), {
+            totalProfit: (m.totalProfit || 0) + amount
+          });
+        }
+      }
+
+      await set(ref(db, `profitDistributions/${distId}`), {
+        distId, sourceId: selectedInvestId, sourceType: 'INVESTMENT',
+        totalProfit: ucProfit, ucProfit: ucProfit,
+        date, distributions
+      });
+    }
+
+    closeCloseModal();
+    showToast(`Investment closed! ${profit > 0 ? 'Profit: ৳' + ucProfit.toLocaleString() : 'Loss: ৳' + ucLoss.toLocaleString()}`, 'success');
+    loadInvestments();
+    showLoading(false);
+  };
+
+  window.viewInvestment = function(id) {
+    showToast('Investment details coming soon!', 'success');
+  };
+
+  window.goBack = function() { window.location.href = 'index.html'; };
+  window.goTo = function(url) { window.location.href = url; };
+
+  function showLoading(show) { document.getElementById('loadingOverlay').classList.toggle('active', show); }
+  function showToast(msg, type) {
+    const t = document.getElementById('toast');
+    t.textContent = msg; t.className = 'toast ' + type; t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 3000);
+  }
+</script>
+</body>
+</html>
